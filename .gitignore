@@ -65,6 +65,10 @@ temp-clip-*.mp4
 .tmp-byok/
 .tmp-cs-backup-*/
 .tmp-bump-*/
+.tmp/
+
+# IDE 会话计划草稿（正文已归档至 fork docs/技术栈阶段总结），不纳入版本控制
+.qoder/plans/
 
 # 本地临时目录（含敏感记录），禁止提交
 .tmp-ui-impl/
