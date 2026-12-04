@@ -7,6 +7,17 @@
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-04
+
+### 新增
+
+- 新增内置离线配乐生成工具 `app/services/score_synth/`：`spec` 校验规范化、`vendor/build_project.py` 翻译成 music-skill 工程、`pipeline` 子进程跑 build/validate/review/render/analyze、`acceptance` 按固定门槛验收、`toolchain` 解析布局并注入环境、`downloads` 维护资产清单；CLI 提供 `doctor` / `render` / `selftest` 三个命令（退出码 0/1/2/3，3 表示缺模型与运行时资产并打印下载指引）。
+- 配乐资产改为官网下载：music-skill v0.12.1 脚本与文档随主程序入库（`opensources/music-skill/skill/`，整体 MIT，含两个 GPL-3.0-or-later 文件），音色库 / FluidSynth / NumPy 目录包由用户从 `https://media.changovideo.com/score-synth` 下载后解压到 `opensources/music-skill/runtime/`，清单同时给出包与解压后文件各自的 SHA-256。
+
+### 变更
+
+- 渲染子进程改用主程序解释器并通过 `PYTHONPATH` 注入 NumPy 2.1.2 目录包（不再使用不可重定位的隔离 venv）；FFmpeg 复用主程序自带二进制，只记录实际 SHA-256 不钉版本。
+
 ## [1.13.0] - 2026-11-28
 
 ### 新增
