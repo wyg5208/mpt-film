@@ -47,7 +47,14 @@ htmlcov/
 .env
 
 # 本地克隆的上游开源项目，仅供学习参考；它们是嵌套 git 仓库，不纳入本仓库版本控制
-/opensources/
+# 例外：opensources/music-skill/skill/ 是随主程序分发的 music-skill 脚本与文档，纳入版本管理。
+# 它整体 MIT，但 scripts/surge_host.py 与 scripts/surgefx_host.py 是 GPL-3.0-or-later（许可文本在
+# 其 LICENSES/ 下），且 musiclib/render.py 计算渲染器指纹时包含这两个文件，不能剔除。
+# 同目录的 runtime/ 是用户从官网下载的音色库、FluidSynth 与 NumPy 目录包，不入库。
+/opensources/*
+!/opensources/music-skill/
+/opensources/music-skill/*
+!/opensources/music-skill/skill/
 
 # agent 工作草稿目录（提交信息草稿、日志、验证截图），不纳入版本控制
 .webchat-work/
