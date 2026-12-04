@@ -20,6 +20,7 @@ from app.controllers.v1 import (
     oauth,
     plans,
     publish,
+    score_synth,
     series,
     settings,
     uploads,
@@ -49,3 +50,5 @@ root_api_router.include_router(cache.router)
 root_api_router.include_router(plans.router)
 # 素材库文件管理：公共素材共享空间 + 任务/公共两作用域的 TXT/MD 与文件夹 CRUD。
 root_api_router.include_router(materials.router)
+# 内置离线配乐的资产到位探测（轻量默认，verify=true 才做深度检测）。
+root_api_router.include_router(score_synth.router)

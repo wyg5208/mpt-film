@@ -5962,6 +5962,11 @@ def _music_service_ready(service_id):
             str(config.elevenlabs.get("api_key", "") or "").strip()
             or os.getenv("ELEVENLABS_API_KEY", "").strip()
         )
+    if service_id == "score_synth":
+        # 内置离线配乐不看 Key，只看运行时资产是否下载到位；轻量判断，不哈希大文件。
+        from app.services.score_synth import status as score_status
+
+        return score_status.is_ready()
     return False
 
 
@@ -6345,6 +6350,57 @@ def _render_tts_provider_settings(server):
         )
 
 
+def _render_score_synth_settings():
+    """内置离线配乐：不需要任何 Key，就绪度只看运行时资产是否下载到位。
+
+    页面初次打开只做轻量探测（文件在不在、大小与 NumPy 版本对不对）；深度检测要读 80 多 MB
+    音色库并起子进程，因此只在用户点击按钮后跑。探测失败只提示，不让设置页崩掉。
+    """
+    from app.services.score_synth import status as score_status
+
+    with st.container(border=True):
+        st.markdown(f"**{tr('Built-in Offline Score Title')}**")
+        st.caption(tr("Built-in Offline Score Help"))
+        verify = st.button(
+            tr("Built-in Offline Score Verify"),
+            key="score_synth_verify_button",
+            icon=":material/fact_check:",
+        )
+        try:
+            status = score_status.probe(verify=verify)
+        except Exception as exc:  # noqa: BLE001 - 探测失败不能弄崩设置页
+            logger.warning(f"score synthesis status probe failed: {exc}")
+            st.error(tr("Built-in Offline Score Probe Failed"))
+            return
+
+        st.markdown(_platform_status_badge(bool(status.get("ready"))))
+        summary = str(status.get("summary") or "").strip()
+        if summary:
+            st.write(summary)
+        for asset in status.get("assets", []):
+            present = bool(asset.get("present"))
+            mark = ":material/check_circle:" if present else ":material/error:"
+            title = str(asset.get("title") or asset.get("key") or "")
+            state_text = tr(
+                "Built-in Offline Score Asset Ready"
+                if present
+                else "Built-in Offline Score Asset Missing"
+            )
+            st.markdown(f"{mark} {title} · {state_text}")
+            if not present:
+                reason = str(asset.get("reason") or "").strip()
+                if reason:
+                    st.caption(reason)
+        for check in status.get("checks", []):
+            if not check.get("ok"):
+                st.caption(f":material/warning: {check.get('name')} — {check.get('detail')}")
+        guidance = str(status.get("guidance") or "").strip()
+        if guidance:
+            with st.expander(tr("Built-in Offline Score Download Guide")):
+                st.code(guidance, language="text")
+        st.caption(tr("Built-in Offline Score Audition Note"))
+
+
 def _render_music_provider_settings(app_settings):
     """音乐 TAB：Sonilo 与 ElevenLabs 配乐凭证（从音频面板抽出）。"""
     st.caption(tr("Provider Music Tab Help"))
@@ -6365,6 +6421,8 @@ def _render_music_provider_settings(app_settings):
     with st.container(border=True):
         st.markdown(f"**{tr('ElevenLabs Background Music')}**")
         _render_elevenlabs_api_key_input("ElevenLabs Music API Key")
+    # 内置离线配乐不填 Key，只展示资产到位情况与下载指引。
+    _render_score_synth_settings()
 
 
 def _render_stock_search_provider_settings(app_settings):

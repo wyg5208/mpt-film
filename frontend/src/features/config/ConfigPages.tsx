@@ -693,6 +693,99 @@ function VoiceoverTab() {
 }
 
 // ---------------------------------------------------------------------------
+// 内置离线配乐：不填 Key，只看运行时资产是否下载到位（/score-synth/status）。
+// ---------------------------------------------------------------------------
+
+type ScoreSynthAsset = {
+  key: string;
+  title?: string;
+  present?: boolean;
+  reason?: string;
+};
+
+type ScoreSynthStatus = {
+  state: string;
+  ready: boolean;
+  hash_verified: boolean;
+  summary: string;
+  assets: ScoreSynthAsset[];
+  checks: { name: string; ok: boolean; detail: string; fatal: boolean }[];
+  guidance: string;
+  audition_required: boolean;
+};
+
+function ScoreSynthCard() {
+  const { t } = useI18n();
+  const queryClient = useQueryClient();
+  const status = useQuery({
+    queryKey: ["score-synth", "status"],
+    queryFn: () => api.get<ScoreSynthStatus>("/score-synth/status"),
+  });
+  // 深度检测要读 80 多 MB 音色库并起子进程，所以只在点击后跑，结果写回同一个缓存。
+  const verify = useMutation({
+    mutationFn: () =>
+      api.get<ScoreSynthStatus>("/score-synth/status?verify=true"),
+    onSuccess: (next) => {
+      queryClient.setQueryData(["score-synth", "status"], next);
+    },
+  });
+  const data = status.data;
+  return (
+    <div className="card" data-testid="score-synth-card">
+      <h3>{t("Built-in Offline Score Title")}</h3>
+      <p className="muted">{t("Built-in Offline Score Help")}</p>
+      <button
+        type="button"
+        className="btn"
+        disabled={verify.isPending}
+        onClick={() => verify.mutate()}
+      >
+        {verify.isPending ? t("Loading…") : t("Built-in Offline Score Verify")}
+      </button>
+      {status.isError && (
+        <p className="muted">{t("Built-in Offline Score Probe Failed")}</p>
+      )}
+      {data && (
+        <>
+          <p>
+            <span className={data.ready ? "badge ok" : "badge"}>
+              {data.ready
+                ? t("Provider Configured Badge")
+                : t("Provider Not Configured Badge")}
+            </span>{" "}
+            {data.summary}
+          </p>
+          <ul>
+            {data.assets.map((asset) => (
+              <li key={asset.key}>
+                {asset.present ? "✓" : "✗"} {asset.title ?? asset.key} ·{" "}
+                {asset.present
+                  ? t("Built-in Offline Score Asset Ready")
+                  : t("Built-in Offline Score Asset Missing")}
+                {!asset.present && asset.reason ? ` — ${asset.reason}` : ""}
+              </li>
+            ))}
+          </ul>
+          {data.checks
+            .filter((check) => !check.ok)
+            .map((check) => (
+              <p className="muted" key={check.name}>
+                ⚠ {check.name} — {check.detail}
+              </p>
+            ))}
+          {data.guidance && (
+            <Expander title={t("Built-in Offline Score Download Guide")}>
+              <pre>{data.guidance}</pre>
+            </Expander>
+          )}
+          <p className="muted">{t("Built-in Offline Score Audition Note")}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Provider tab 6: 音乐 — Sonilo / ElevenLabs (Main.py
 // `_render_music_provider_settings`).
 // ---------------------------------------------------------------------------
@@ -724,6 +817,8 @@ function MusicTab() {
           onSave={(_key, raw) => saveEleven.mutate({ api_key: raw })}
         />
       </div>
+      {/* 内置离线配乐不填 Key，只展示资产到位情况与下载指引。 */}
+      <ScoreSynthCard />
     </div>
   );
 }

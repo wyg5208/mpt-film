@@ -1082,6 +1082,28 @@ _PLAN_RELATIONS = (
 _PLAN_TRANSITIONS = ("none", "fade", "slide", "zoom", "match_cut")
 
 
+def _music_capability_context() -> str:
+    """当前配乐能力的运行时事实，注入方案 prompt。
+
+    配乐能不能用是**运行时**事实而不是模型可以假设的前提：内置离线配乐依赖用户自己下载的
+    音色库、FluidSynth 与 NumPy 目录包，资产没到位时模型不应规划或承诺它。探测走轻量路径
+    （只看文件在不在，不哈希大文件、不起子进程）；探测本身失败时给出保守结论，绝不阻断方案生成。
+    """
+    try:
+        from app.services.score_synth import status as score_status
+
+        return score_status.model_brief()
+    except Exception as exc:  # noqa: BLE001 - 能力探测失败不能影响脚本生成
+        logger.warning(f"failed to probe score synthesis capability: {exc}")
+        return (
+            "Background music capability (runtime facts — never assume otherwise):\n"
+            "- built-in offline score synthesis: UNKNOWN (capability probe failed); "
+            "do not plan for, promise or describe it as usable\n"
+            "- the application resolves background music itself\n"
+            "- output only the requested JSON keys; never add a background-music field"
+        )
+
+
 def build_script_plan_prompt(
     video_subject: str,
     language: str = "",
@@ -1182,6 +1204,8 @@ Return ONE JSON object and nothing else.
                 "\n\n# Previous Episode Cliffhanger (continue from it):\n"
                 + str(previous_hook)
             )
+    # 配乐能力是运行时事实：资产没下载到位时，模型不能承诺内置离线配乐可用。
+    prompt += "\n\n" + _music_capability_context()
     return prompt
 
 

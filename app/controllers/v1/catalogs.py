@@ -276,6 +276,11 @@ def service_platforms(request: Request):
                 str(config.elevenlabs.get("api_key", "") or "").strip()
                 or os.getenv("ELEVENLABS_API_KEY", "").strip()
             )
+        if service_id == "score_synth":
+            # 内置离线配乐不看 Key，只看运行时资产是否下载到位；轻量判断，不哈希大文件。
+            from app.services.score_synth import status as score_status
+
+            return score_status.is_ready()
         return False
 
     def _platform_ready(platform) -> bool:

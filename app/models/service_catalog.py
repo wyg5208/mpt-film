@@ -165,6 +165,13 @@ SERVICE_PLATFORMS = (
         capabilities=(CAP_TTS,),
         tts_ids=("kokoro",),
     ),
+    # 内置离线配乐不需要任何 API Key：就绪度只看运行时资产是否下载到位，
+    # 判定统一走 app.services.score_synth.status.is_ready（轻量，不哈希大文件）。
+    ServicePlatform(
+        "score_synth", "Built-in Offline Score (music-skill)", GROUP_LOCAL,
+        capabilities=(CAP_MUSIC,),
+        music_ids=("score_synth",),
+    ),
     # 国际主流
     ServicePlatform(
         "openai", "OpenAI / ChatGPT / Codex", GROUP_INTERNATIONAL,
