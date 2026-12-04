@@ -5,6 +5,8 @@
 是否齐全，不做真实连通性探测；切换动作只改本次任务参数，不写回 config.toml。
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 
 from loguru import logger
@@ -25,6 +27,10 @@ from app.services import (
 
 # 主源切换永不进入 local：本地素材依赖本次任务的上传文件，切换后没有可用素材。
 NON_FALLBACK_SOURCES = {"local"}
+
+# 配乐来源 ID：与 app.models.service_catalog.MUSIC_SOURCE_GROUPS 及任务参数
+# bgm_type 的取值保持一致。在线服务看 Key，内置离线配乐看运行时资产。
+MUSIC_SOURCE_IDS = ("score_synth", "sonilo", "elevenlabs")
 
 # 库存类来源的 Key 配置键（口径同 webui/settings_providers.py）。
 STOCK_KEY_CONFIG = {
@@ -178,6 +184,92 @@ def resolve_video_source(
         f"{[name for name, _ in attempts]}"
     )
     return VideoSourceResolution(
+        source="", primary=primary, switched=False, attempts=tuple(attempts)
+    )
+
+
+def music_source_available(source_id: str) -> bool:
+    """单个配乐来源的就绪检查；只验证本地条件，不做连通性探测。
+
+    就绪口径直接复用各配乐服务自身的 ``is_enabled``，避免在这里再维护一份 Key 与
+    资产清单：在线服务看 Key（config.toml 或同名环境变量），内置离线配乐看运行时
+    资产是否下载到位。未知来源一律视为不可用，避免把没接线的值当成可用来源。
+    """
+    if source_id == "score_synth":
+        from app.services.score_synth import bgm as score_synth_bgm
+
+        return bool(score_synth_bgm.is_enabled())
+    if source_id == "sonilo":
+        from app.services import sonilo
+
+        return bool(sonilo.is_enabled())
+    if source_id == "elevenlabs":
+        from app.services import elevenlabs_music
+
+        return bool(elevenlabs_music.is_enabled())
+    return False
+
+
+@dataclass(frozen=True, slots=True)
+class MusicSourceResolution:
+    """配乐来源链解析结果；source 为空表示整条链都不可用。"""
+
+    source: str
+    primary: str
+    switched: bool
+    attempts: tuple[tuple[str, bool], ...]
+
+
+def music_source_candidates(app_config, *, preferred: str | None = None) -> tuple[str, ...]:
+    """按 [任务指定来源, 配置主源, 备用1, 备用2] 给出配乐尝试顺序。
+
+    只保留真实接线的配乐服务并去重；不做可用性过滤，调用方据此逐个尝试，
+    运行期失败（缺 Key、缺资产、接口报错）时切到下一个。
+    """
+    candidates: list[str] = []
+    for value in (
+        preferred,
+        app_config.get("music_source", ""),
+        app_config.get("music_source_backup1", ""),
+        app_config.get("music_source_backup2", ""),
+    ):
+        source = str(value or "").strip()
+        if source in MUSIC_SOURCE_IDS and source not in candidates:
+            candidates.append(source)
+    return tuple(candidates)
+
+
+def resolve_music_source(
+    app_config, *, preferred: str | None = None
+) -> MusicSourceResolution:
+    """按 :func:`music_source_candidates` 的顺序解析首个本地就绪的配乐来源。
+
+    只用于预检与界面展示：就绪口径与 WebUI 服务商页音乐 TAB 一致，不做连通性探测。
+    切换动作只影响本次任务，不写回 config.toml。
+    """
+    primary = str(preferred or "").strip()
+    attempts: list[tuple[str, bool]] = []
+    for source in music_source_candidates(app_config, preferred=preferred):
+        available = music_source_available(source)
+        attempts.append((source, available))
+        if available:
+            switched = source != primary
+            if switched:
+                logger.warning(
+                    f"music source {primary!r} unavailable; "
+                    f"switched to backup source {source!r}"
+                )
+            return MusicSourceResolution(
+                source=source,
+                primary=primary,
+                switched=switched,
+                attempts=tuple(attempts),
+            )
+
+    logger.warning(
+        f"no usable music source in fallback chain: {[name for name, _ in attempts]}"
+    )
+    return MusicSourceResolution(
         source="", primary=primary, switched=False, attempts=tuple(attempts)
     )
 

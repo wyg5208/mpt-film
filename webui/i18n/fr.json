@@ -189,7 +189,7 @@
     "Test Sonilo Connection": "Tester la connexion Sonilo",
     "Sonilo Connection Test Succeeded": "Connexion à Sonilo réussie.",
     "Sonilo Connection Test Failed": "Échec de la connexion à Sonilo : {error}",
-    "Sonilo BGM Fallback Warning": "La vidéo {index} a été générée sans musique de fond Sonilo car la requête a échoué.",
+    "Sonilo BGM Fallback Warning": "La musique de fond Sonilo a échoué pour la vidéo {index} ; la chaîne de repli a continué.",
     "ElevenLabs Background Music": "Musique synchronisée automatiquement (ElevenLabs AI)",
     "ElevenLabs Music API Key": "Clé API ElevenLabs ([Obtenir la clé API](https://elevenlabs.io/app/settings/api-keys))",
     "ElevenLabs API Key Help": "Cette clé est partagée avec le service ElevenLabs TTS. Elle est masquée et enregistrée dans votre fichier config.toml local.",
@@ -201,7 +201,7 @@
     "ElevenLabs Connection Test Succeeded": "Vérification du compte et du forfait ElevenLabs réussie. L'accès à l'API Music sera confirmé lors de la génération.",
     "ElevenLabs Connection Test Failed": "Échec de la vérification du compte ElevenLabs : {error}",
     "ElevenLabs Paid Plan Required": "La clé API est valide, mais l'API ElevenLabs Music nécessite un forfait payant. Veuillez mettre votre compte à niveau avant de générer de la musique.",
-    "ElevenLabs BGM Fallback Warning": "La vidéo {index} a été générée sans musique de fond ElevenLabs car la requête a échoué.",
+    "ElevenLabs BGM Fallback Warning": "La musique de fond ElevenLabs a échoué pour la vidéo {index} ; la chaîne de repli a continué.",
     "Custom Background Music File": "Ou saisir un chemin d'accès musical personnalisé",
     "Upload Background Music": "Importer une musique de fond",
     "Upload Background Music Help": "Importez un fichier MP3, M4A, AAC, WAV, FLAC, OGG, OPUS ou WMA jusqu'à 30 Mo. Il sera stocké de façon persistante au lancement de la génération vidéo.",
@@ -785,6 +785,18 @@
     "Theme Motion": "Animation du logo",
     "Theme Panel Title": "Thème de marque · Shutter C",
     "Theme Radius": "Rayon des coins",
-    "Theme Reset": "Réinitialiser le thème"
+    "Theme Reset": "Réinitialiser le thème",
+    "Capability Group Music": "Musique",
+    "Music Source Unset": "Non défini (uniquement le choix de la tâche)",
+    "Music Primary Source Help": "La source musicale prioritaire ne participe à l'ordre de repli que lorsque la tâche sélectionne un fournisseur de musique basé sur un service (Sonilo / ElevenLabs / musique hors ligne intégrée) ; elle ne modifie jamais le choix de musique de fond sur la page de création.",
+    "Music Chain Help": "La source musicale choisie par la tâche vient d'abord, puis la source prioritaire et les secours dans l'ordre ; lorsque toute la chaîne est indisponible, la tâche échoue lors du contrôle préalable et indique ce qui manque.",
+    "Music Score Spec Hint": "La musique hors ligne intégrée a besoin d'une spécification de partition, pas d'une invite : tant que la page de création n'en fournit pas, les tâches la considèrent comme indisponible et passent à la source suivante.",
+    "Score Synth BGM Fallback Warning": "La musique hors ligne intégrée a échoué pour la vidéo {index} ; la chaîne de repli a continué.",
+    "Music Source Switched Warning": "La musique de fond de la vidéo {index} est passée de {primary} à {source}.",
+    "Music All Sources Failed Warning": "Toutes les sources de musique de fond ont échoué pour la vidéo {index} ; la vidéo a été générée sans musique de fond.",
+    "Music Mix Failed Warning": "La musique de fond a été générée pour la vidéo {index}, mais le mixage final a échoué ; la vidéo n'a pas de musique de fond.",
+    "platform_label.score_synth": "Musique hors ligne intégrée (music-skill)",
+    "platform_label.sonilo": "Sonilo",
+    "platform_label.elevenlabs": "ElevenLabs"
   }
 }

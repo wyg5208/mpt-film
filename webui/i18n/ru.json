@@ -189,7 +189,7 @@
     "Test Sonilo Connection": "Проверить подключение Sonilo",
     "Sonilo Connection Test Succeeded": "Подключение Sonilo успешно.",
     "Sonilo Connection Test Failed": "Ошибка подключения Sonilo: {error}",
-    "Sonilo BGM Fallback Warning": "Видео {index} создано без музыки Sonilo из-за ошибки запроса музыки.",
+    "Sonilo BGM Fallback Warning": "Фоновая музыка Sonilo для видео {index} не удалась; цепочка резервирования продолжила работу.",
     "ElevenLabs Background Music": "Автоматическая музыка под видео (ElevenLabs)",
     "ElevenLabs Music API Key": "API-ключ ElevenLabs ([получить ключ](https://elevenlabs.io/app/settings/api-keys))",
     "ElevenLabs API Key Help": "Этот ключ также используется для ElevenLabs TTS, скрывается и сохраняется в локальном config.toml.",
@@ -201,7 +201,7 @@
     "ElevenLabs Connection Test Succeeded": "Аккаунт и тариф ElevenLabs проверены. Доступ к Music API будет подтверждён при генерации.",
     "ElevenLabs Connection Test Failed": "Не удалось проверить аккаунт ElevenLabs: {error}",
     "ElevenLabs Paid Plan Required": "API-ключ действителен, но для ElevenLabs Music API нужен платный тариф. Обновите тариф перед созданием музыки.",
-    "ElevenLabs BGM Fallback Warning": "Видео {index} создано без музыки ElevenLabs из-за ошибки запроса музыки.",
+    "ElevenLabs BGM Fallback Warning": "Фоновая музыка ElevenLabs для видео {index} не удалась; цепочка резервирования продолжила работу.",
     "Custom Background Music File": "Или укажите путь к своей музыке",
     "Upload Background Music": "Загрузить фоновую музыку",
     "Upload Background Music Help": "Загрузите файл MP3, M4A, AAC, WAV, FLAC, OGG, OPUS или WMA размером до 30 МБ. Он будет сохранён при запуске создания видео.",
@@ -785,6 +785,18 @@
     "Theme Motion": "Анимация знака",
     "Theme Panel Title": "Тема бренда · Shutter C",
     "Theme Radius": "Радиус углов",
-    "Theme Reset": "Сбросить тему"
+    "Theme Reset": "Сбросить тему",
+    "Capability Group Music": "Музыка",
+    "Music Source Unset": "Не задано (только выбор самой задачи)",
+    "Music Primary Source Help": "Приоритетный музыкальный источник участвует в порядке резервирования только тогда, когда задача выбирает сервисного музыкального провайдера (Sonilo / ElevenLabs / встроенная офлайн-музыка); он никогда не меняет выбор фоновой музыки на странице создания.",
+    "Music Chain Help": "Сначала используется музыкальный источник, выбранный задачей, затем приоритетный источник и резервные по порядку; если вся цепочка недоступна, задача завершается на предварительной проверке и сообщает, чего не хватает.",
+    "Music Score Spec Hint": "Встроенной офлайн-музыке нужна спецификация партитуры, а не промпт: пока страница создания её не предоставит, задачи считают источник недоступным и переходят к следующему.",
+    "Score Synth BGM Fallback Warning": "Встроенная офлайн-музыка для видео {index} не удалась; цепочка резервирования продолжила работу.",
+    "Music Source Switched Warning": "Фоновая музыка для видео {index} переключена с {primary} на {source}.",
+    "Music All Sources Failed Warning": "Все источники фоновой музыки для видео {index} завершились ошибкой; видео создано без фоновой музыки.",
+    "Music Mix Failed Warning": "Фоновая музыка для видео {index} создана, но финальное сведение не удалось; в видео нет фоновой музыки.",
+    "platform_label.score_synth": "Встроенная офлайн-музыка (music-skill)",
+    "platform_label.sonilo": "Sonilo",
+    "platform_label.elevenlabs": "ElevenLabs"
   }
 }

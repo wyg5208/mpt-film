@@ -187,7 +187,7 @@
     "Test Sonilo Connection": "Sonilo bağlantısını test et",
     "Sonilo Connection Test Succeeded": "Sonilo bağlantısı başarılı.",
     "Sonilo Connection Test Failed": "Sonilo bağlantısı başarısız: {error}",
-    "Sonilo BGM Fallback Warning": "Müzik isteği başarısız olduğu için {index}. video Sonilo arka plan müziği olmadan oluşturuldu.",
+    "Sonilo BGM Fallback Warning": "{index} numaralı video için Sonilo arka plan müziği başarısız oldu; yedek zincir devam etti.",
     "ElevenLabs Background Music": "Videoya uyumlu otomatik müzik (ElevenLabs)",
     "ElevenLabs Music API Key": "ElevenLabs API Anahtarı ([Anahtar al](https://elevenlabs.io/app/settings/api-keys))",
     "ElevenLabs API Key Help": "Bu anahtar ElevenLabs TTS ile ortaktır, maskelenir ve yerel config.toml dosyasına kaydedilir.",
@@ -199,7 +199,7 @@
     "ElevenLabs Connection Test Succeeded": "ElevenLabs hesabı ve planı doğrulandı. Music API erişimi oluşturma sırasında onaylanacak.",
     "ElevenLabs Connection Test Failed": "ElevenLabs hesap kontrolü başarısız: {error}",
     "ElevenLabs Paid Plan Required": "API anahtarı geçerli, ancak ElevenLabs Music API ücretli bir plan gerektirir. Müzik oluşturmadan önce hesabı yükseltin.",
-    "ElevenLabs BGM Fallback Warning": "Müzik isteği başarısız olduğu için {index}. video ElevenLabs arka plan müziği olmadan oluşturuldu.",
+    "ElevenLabs BGM Fallback Warning": "{index} numaralı video için ElevenLabs arka plan müziği başarısız oldu; yedek zincir devam etti.",
     "Custom Background Music File": "Veya özel müzik yolunu girin",
     "Upload Background Music": "Arka Plan Müziği Yükle",
     "Upload Background Music Help": "En fazla 30 MB boyutunda MP3, M4A, AAC, WAV, FLAC, OGG, OPUS veya WMA dosyası yükleyin. Video oluşturma başladığında kalıcı olarak saklanır.",
@@ -785,6 +785,18 @@
     "Theme Motion": "Logo Animasyonu",
     "Theme Panel Title": "Marka Teması · Shutter C",
     "Theme Radius": "Köşe Yarıçapı",
-    "Theme Reset": "Temayı Sıfırla"
+    "Theme Reset": "Temayı Sıfırla",
+    "Capability Group Music": "Müzik",
+    "Music Source Unset": "Ayarlanmadı (yalnızca görevin kendi seçimi)",
+    "Music Primary Source Help": "Öncelikli müzik kaynağı, görev yalnızca hizmet tabanlı bir müzik sağlayıcısı seçtiğinde (Sonilo / ElevenLabs / yerleşik çevrimdışı müzik) yedek sıralamasına katılır; oluşturma sayfasındaki arka plan müziği seçimini asla değiştirmez.",
+    "Music Chain Help": "Önce görevin seçtiği müzik kaynağı gelir, ardından öncelikli kaynak ve yedekler sırayla denenir; zincirin tamamı kullanılamıyorsa görev ön kontrolde başarısız olur ve neyin eksik olduğunu bildirir.",
+    "Music Score Spec Hint": "Yerleşik çevrimdışı müzik için istem değil, partisyon belirtimi gerekir: oluşturma sayfası bunu sağlayana kadar görevler bu kaynağı kullanılamaz sayar ve sonraki kaynağa geçer.",
+    "Score Synth BGM Fallback Warning": "{index} numaralı video için yerleşik çevrimdışı müzik başarısız oldu; yedek zincir devam etti.",
+    "Music Source Switched Warning": "{index} numaralı videonun arka plan müziği kaynağı {primary} kaynağından {source} kaynağına geçti.",
+    "Music All Sources Failed Warning": "{index} numaralı video için tüm arka plan müziği kaynakları başarısız oldu; video arka plan müziği olmadan oluşturuldu.",
+    "Music Mix Failed Warning": "{index} numaralı video için arka plan müziği üretildi ancak son miksaj başarısız oldu; videoda arka plan müziği yok.",
+    "platform_label.score_synth": "Yerleşik çevrimdışı müzik (music-skill)",
+    "platform_label.sonilo": "Sonilo",
+    "platform_label.elevenlabs": "ElevenLabs"
   }
 }

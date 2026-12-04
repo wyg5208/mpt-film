@@ -210,7 +210,9 @@ SERVICE_PLATFORMS = (
         "elevenlabs", "ElevenLabs", GROUP_INTERNATIONAL,
         capabilities=(CAP_TTS, CAP_MUSIC),
         tts_ids=("elevenlabs",),
-        music_ids=("elevenlabs_music",),
+        # 配乐服务 ID 必须与任务参数 bgm_type 的取值一致（见 MUSIC_SOURCE_GROUPS），
+        # 否则总览的就绪判定会查不到这个服务。
+        music_ids=("elevenlabs",),
     ),
     ServicePlatform(
         "sonilo", "Sonilo", GROUP_INTERNATIONAL,
@@ -392,6 +394,13 @@ MATERIAL_CAPABILITY_GROUPS = {
     "ai_image": ("openai_image", "codex_image"),
     "stock_video": ("pexels", "pixabay", "coverr"),
     "stock_image": ("pexels_image", "pixabay_image"),
+}
+
+# 配乐能力分组：与素材分组平行。配乐不是素材，因此不进入 MATERIAL_CAPABILITY_GROUPS，
+# 素材备用链解析也不会把配乐服务当成素材来源。这里的服务 ID 与任务参数 bgm_type 的取值
+# 一致（在线服务看 Key，内置离线配乐看运行时资产），供素材来源页的配乐 TAB 与任务链共用。
+MUSIC_SOURCE_GROUPS = {
+    "music": ("score_synth", "sonilo", "elevenlabs"),
 }
 
 # 每个 LLM Provider 的展示能力：当前全部真实接线为文字生成（见 capabilities_for_service）。

@@ -360,7 +360,10 @@ class TestTaskService(unittest.TestCase):
         self.assertEqual(len(final_paths), 1)
         self.assertEqual(
             warnings,
-            [{"code": "elevenlabs_bgm_failed", "video_index": 1}],
+            [
+                {"code": "elevenlabs_bgm_failed", "video_index": 1},
+                {"code": "music_all_sources_failed", "video_index": 1},
+            ],
         )
         self.assertEqual(generate_video.call_args.kwargs["bgm_file_override"], "")
 
@@ -388,7 +391,13 @@ class TestTaskService(unittest.TestCase):
             )
 
         self.assertEqual(len(final_paths), 1)
-        self.assertEqual(warnings, [{"code": "sonilo_bgm_failed", "video_index": 1}])
+        self.assertEqual(
+            warnings,
+            [
+                {"code": "sonilo_bgm_failed", "video_index": 1},
+                {"code": "music_all_sources_failed", "video_index": 1},
+            ],
+        )
         self.assertEqual(generate_video.call_args.kwargs["bgm_file_override"], "")
 
     def test_generate_final_videos_skips_sonilo_when_volume_is_zero(self):
@@ -444,8 +453,139 @@ class TestTaskService(unittest.TestCase):
             )
 
         self.assertEqual(len(final_paths), 1)
-        self.assertEqual(warnings, [{"code": "sonilo_bgm_failed", "video_index": 1}])
+        self.assertEqual(warnings, [{"code": "music_mix_failed", "video_index": 1}])
         self.assertTrue(generate.call_args.kwargs["bgm_file_override"].endswith(".m4a"))
+
+    def test_generate_final_videos_switches_to_backup_music_source(self):
+        """主源失败时按备用链切到下一家，并把切换结果明确告诉用户。"""
+        params = VideoParams(video_subject="test", bgm_type="sonilo")
+
+        with (
+            patch.object(tm.video, "combine_videos"),
+            patch.object(
+                tm.sonilo,
+                "generate_bgm",
+                side_effect=tm.sonilo.SoniloError("temporary outage"),
+            ),
+            patch.object(
+                tm.elevenlabs_music,
+                "generate_bgm",
+                side_effect=lambda **kwargs: kwargs["output_path"],
+            ) as backup_generate,
+            patch.object(
+                tm.source_failover,
+                "music_source_candidates",
+                return_value=("sonilo", "elevenlabs"),
+            ),
+            patch.object(tm.video, "generate_video") as generate_video,
+            patch.object(tm.sm.state, "update_task"),
+        ):
+            _, _, warnings = tm.generate_final_videos(
+                task_id="music-switch",
+                params=params,
+                downloaded_videos=["material.mp4"],
+                audio_file="audio.mp3",
+                subtitle_path="",
+                audio_duration=5,
+            )
+
+        backup_generate.assert_called_once()
+        self.assertEqual(
+            warnings,
+            [
+                {"code": "sonilo_bgm_failed", "video_index": 1},
+                {
+                    "code": "music_source_switched",
+                    "video_index": 1,
+                    "primary": "sonilo",
+                    "source": "elevenlabs",
+                },
+            ],
+        )
+        self.assertTrue(
+            generate_video.call_args.kwargs["bgm_file_override"].endswith(
+                "elevenlabs-bgm-1.mp3"
+            )
+        )
+
+    def test_generate_final_videos_degrades_when_score_spec_is_missing(self):
+        """没有乐谱规格时内置离线配乐如实失败，任务链按备用链处理而不是伪造规格。"""
+        params = VideoParams(video_subject="test", bgm_type="score_synth")
+
+        with (
+            patch.object(tm.video, "combine_videos"),
+            patch.object(
+                tm.source_failover,
+                "music_source_candidates",
+                return_value=("score_synth",),
+            ),
+            patch.object(tm.video, "generate_video") as generate_video,
+            patch.object(tm.sm.state, "update_task"),
+        ):
+            _, _, warnings = tm.generate_final_videos(
+                task_id="score-without-spec",
+                params=params,
+                downloaded_videos=["material.mp4"],
+                audio_file="audio.mp3",
+                subtitle_path="",
+                audio_duration=5,
+            )
+
+        self.assertEqual(
+            warnings,
+            [
+                {"code": "score_synth_bgm_failed", "video_index": 1},
+                {"code": "music_all_sources_failed", "video_index": 1},
+            ],
+        )
+        self.assertEqual(generate_video.call_args.kwargs["bgm_file_override"], "")
+
+    def test_start_rejects_missing_score_spec_before_costly_pipeline_steps(self):
+        """资产已到位但任务没带乐谱规格时，必须在昂贵步骤前说清楚。"""
+        params = VideoParams(video_subject="test", bgm_type="score_synth")
+        state = MemoryState()
+        with (
+            patch.object(tm.score_synth_status, "probe", return_value={"ready": True}),
+            patch.object(tm, "generate_script") as generate_script,
+            patch.object(tm, "generate_audio") as generate_audio,
+            patch.object(tm, "get_video_materials") as get_materials,
+            patch.object(tm.sm, "state", state),
+        ):
+            result = tm.start("score-without-spec", params)
+
+        generate_script.assert_not_called()
+        generate_audio.assert_not_called()
+        get_materials.assert_not_called()
+        self.assertEqual(result["failed_stage"], "preflight")
+        self.assertIn("乐谱规格", result["error"])
+
+    def test_start_reports_missing_score_assets_before_costly_pipeline_steps(self):
+        """离线配乐资产没下载到位时，预检必须把缺什么、去哪下告诉用户。"""
+        params = VideoParams(video_subject="test", bgm_type="score_synth")
+        state = MemoryState()
+        with (
+            patch.object(
+                tm.score_synth_status,
+                "probe",
+                return_value={
+                    "ready": False,
+                    "summary": "内置离线配乐还不能用：缺少 3 项运行时资产",
+                    "guidance": "请从官网下载后解压到目录：/tmp/score-runtime",
+                },
+            ),
+            patch.object(tm, "generate_script") as generate_script,
+            patch.object(tm, "generate_audio") as generate_audio,
+            patch.object(tm, "get_video_materials") as get_materials,
+            patch.object(tm.sm, "state", state),
+        ):
+            result = tm.start("score-assets-missing", params)
+
+        generate_script.assert_not_called()
+        generate_audio.assert_not_called()
+        get_materials.assert_not_called()
+        self.assertEqual(result["failed_stage"], "preflight")
+        self.assertIn("资产", result["error"])
+        self.assertIn("官网下载", result["error"])
 
     def test_run_pipeline_fails_fast_when_ffmpeg_is_not_ready(self):
         """完整视频流水线必须在 LLM/TTS/素材服务之前先确认 FFmpeg 可用。"""

@@ -788,8 +788,11 @@ class TestCli(unittest.TestCase):
                         ]
                     )
             self.assertEqual(cm.exception.code, 2)
+            # 提示词约束覆盖注册表里的全部配乐来源（含内置离线配乐），期望文案
+            # 从 CLI 自身的清单推导，避免新增来源后这句话悄悄过期。
             self.assertIn(
-                "--video-music-prompt requires --bgm-type sonilo or elevenlabs",
+                "--video-music-prompt requires --bgm-type "
+                + " or ".join(cli._CLI_MUSIC_BGM_TYPES),
                 error_output.getvalue(),
             )
 

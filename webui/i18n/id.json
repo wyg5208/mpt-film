@@ -189,7 +189,7 @@
     "Test Sonilo Connection": "Uji koneksi Sonilo",
     "Sonilo Connection Test Succeeded": "Koneksi Sonilo berhasil.",
     "Sonilo Connection Test Failed": "Koneksi Sonilo gagal: {error}",
-    "Sonilo BGM Fallback Warning": "Video {index} dibuat tanpa musik Sonilo karena permintaan musik gagal.",
+    "Sonilo BGM Fallback Warning": "Musik latar Sonilo gagal untuk video {index}; rantai cadangan dilanjutkan.",
     "ElevenLabs Background Music": "Musik otomatis yang sesuai video (ElevenLabs)",
     "ElevenLabs Music API Key": "Kunci API ElevenLabs ([Dapatkan kunci](https://elevenlabs.io/app/settings/api-keys))",
     "ElevenLabs API Key Help": "Kunci ini juga dipakai untuk ElevenLabs TTS, disamarkan, dan disimpan di config.toml lokal.",
@@ -201,7 +201,7 @@
     "ElevenLabs Connection Test Succeeded": "Pemeriksaan akun dan paket ElevenLabs berhasil. Akses Music API akan dikonfirmasi saat pembuatan.",
     "ElevenLabs Connection Test Failed": "Pemeriksaan akun ElevenLabs gagal: {error}",
     "ElevenLabs Paid Plan Required": "Kunci API valid, tetapi ElevenLabs Music API memerlukan paket berbayar. Tingkatkan akun sebelum membuat musik.",
-    "ElevenLabs BGM Fallback Warning": "Video {index} dibuat tanpa musik ElevenLabs karena permintaan musik gagal.",
+    "ElevenLabs BGM Fallback Warning": "Musik latar ElevenLabs gagal untuk video {index}; rantai cadangan dilanjutkan.",
     "Custom Background Music File": "Atau masukkan jalur musik kustom",
     "Upload Background Music": "Unggah Musik Latar",
     "Upload Background Music Help": "Unggah file MP3, M4A, AAC, WAV, FLAC, OGG, OPUS, atau WMA hingga 30 MB. File akan disimpan secara permanen saat pembuatan video dimulai.",
@@ -785,6 +785,18 @@
     "Theme Motion": "Animasi Logo",
     "Theme Panel Title": "Tema Merek · Shutter C",
     "Theme Radius": "Radius Sudut",
-    "Theme Reset": "Atur Ulang Tema"
+    "Theme Reset": "Atur Ulang Tema",
+    "Capability Group Music": "Musik",
+    "Music Source Unset": "Tidak disetel (hanya pilihan tugas)",
+    "Music Primary Source Help": "Sumber musik prioritas hanya ikut dalam urutan cadangan ketika tugas memilih penyedia musik berbasis layanan (Sonilo / ElevenLabs / musik luring bawaan); sumber ini tidak pernah mengubah pilihan musik latar di halaman pembuatan.",
+    "Music Chain Help": "Sumber musik yang dipilih tugas didahulukan, lalu sumber prioritas dan cadangan secara berurutan; jika seluruh rantai tidak tersedia, tugas gagal saat pemeriksaan awal dan melaporkan apa yang kurang.",
+    "Music Score Spec Hint": "Musik luring bawaan memerlukan spesifikasi partitur, bukan prompt: selama halaman pembuatan belum menyediakannya, tugas menganggap sumber ini tidak tersedia dan beralih ke sumber berikutnya.",
+    "Score Synth BGM Fallback Warning": "Musik luring bawaan gagal untuk video {index}; rantai cadangan dilanjutkan.",
+    "Music Source Switched Warning": "Musik latar untuk video {index} beralih dari {primary} ke {source}.",
+    "Music All Sources Failed Warning": "Semua sumber musik latar gagal untuk video {index}; video dibuat tanpa musik latar.",
+    "Music Mix Failed Warning": "Musik latar untuk video {index} berhasil dibuat, tetapi pencampuran akhir gagal; video tidak memiliki musik latar.",
+    "platform_label.score_synth": "Musik luring bawaan (music-skill)",
+    "platform_label.sonilo": "Sonilo",
+    "platform_label.elevenlabs": "ElevenLabs"
   }
 }

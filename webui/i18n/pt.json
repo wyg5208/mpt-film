@@ -189,7 +189,7 @@
     "Test Sonilo Connection": "Testar conexão Sonilo",
     "Sonilo Connection Test Succeeded": "Conexão Sonilo bem-sucedida.",
     "Sonilo Connection Test Failed": "Falha na conexão Sonilo: {error}",
-    "Sonilo BGM Fallback Warning": "O vídeo {index} foi gerado sem música Sonilo porque a solicitação de música falhou.",
+    "Sonilo BGM Fallback Warning": "A música de fundo Sonilo falhou para o vídeo {index}; a cadeia de reserva continuou.",
     "ElevenLabs Background Music": "Música automática adaptada ao vídeo (ElevenLabs)",
     "ElevenLabs Music API Key": "Chave API do ElevenLabs ([Obter chave](https://elevenlabs.io/app/settings/api-keys))",
     "ElevenLabs API Key Help": "Esta chave também é usada pelo ElevenLabs TTS, fica oculta e é salva no config.toml local.",
@@ -201,7 +201,7 @@
     "ElevenLabs Connection Test Succeeded": "A conta e o plano ElevenLabs foram verificados. O acesso à Music API será confirmado durante a geração.",
     "ElevenLabs Connection Test Failed": "Falha ao verificar a conta ElevenLabs: {error}",
     "ElevenLabs Paid Plan Required": "A chave de API é válida, mas a API de música ElevenLabs exige um plano pago. Atualize a conta antes de gerar música.",
-    "ElevenLabs BGM Fallback Warning": "O vídeo {index} foi gerado sem música ElevenLabs porque a solicitação de música falhou.",
+    "ElevenLabs BGM Fallback Warning": "A música de fundo ElevenLabs falhou para o vídeo {index}; a cadeia de reserva continuou.",
     "Custom Background Music File": "Ou insira o caminho da música personalizada",
     "Upload Background Music": "Enviar música de fundo",
     "Upload Background Music Help": "Envie um arquivo MP3, M4A, AAC, WAV, FLAC, OGG, OPUS ou WMA de até 30 MB. Ele será salvo permanentemente quando a geração do vídeo começar.",
@@ -785,6 +785,18 @@
     "Theme Motion": "Animação da marca",
     "Theme Panel Title": "Tema da marca · Shutter C",
     "Theme Radius": "Raio dos cantos",
-    "Theme Reset": "Redefinir tema"
+    "Theme Reset": "Redefinir tema",
+    "Capability Group Music": "Música",
+    "Music Source Unset": "Não definido (apenas a escolha da tarefa)",
+    "Music Primary Source Help": "A fonte de música prioritária só participa da ordem de reserva quando a tarefa seleciona um provedor de música baseado em serviço (Sonilo / ElevenLabs / música offline integrada); ela nunca altera a escolha de música de fundo na página de criação.",
+    "Music Chain Help": "Primeiro vem a fonte de música escolhida pela tarefa, depois a fonte prioritária e as reservas em ordem; quando toda a cadeia está indisponível, a tarefa falha na verificação prévia e informa o que está faltando.",
+    "Music Score Spec Hint": "A música offline integrada precisa de uma especificação de partitura, não de um prompt: até que a página de criação forneça uma, as tarefas a tratam como indisponível e passam para a próxima fonte.",
+    "Score Synth BGM Fallback Warning": "A música offline integrada falhou para o vídeo {index}; a cadeia de reserva continuou.",
+    "Music Source Switched Warning": "A música de fundo do vídeo {index} mudou de {primary} para {source}.",
+    "Music All Sources Failed Warning": "Todas as fontes de música de fundo falharam para o vídeo {index}; o vídeo foi gerado sem música de fundo.",
+    "Music Mix Failed Warning": "A música de fundo foi gerada para o vídeo {index}, mas a mixagem final falhou; o vídeo não tem música de fundo.",
+    "platform_label.score_synth": "Música offline integrada (music-skill)",
+    "platform_label.sonilo": "Sonilo",
+    "platform_label.elevenlabs": "ElevenLabs"
   }
 }

@@ -189,7 +189,7 @@
     "Test Sonilo Connection": "Comprova la connexió amb Sonilo",
     "Sonilo Connection Test Succeeded": "La connexió amb Sonilo funciona.",
     "Sonilo Connection Test Failed": "La connexió amb Sonilo ha fallat: {error}",
-    "Sonilo BGM Fallback Warning": "El vídeo {index} s'ha generat sense música de Sonilo perquè la petició de música ha fallat.",
+    "Sonilo BGM Fallback Warning": "La música de fons Sonilo ha fallat per al vídeo {index}; la cadena de reserva ha continuat.",
     "ElevenLabs Background Music": "Música adaptada al vídeo (ElevenLabs)",
     "ElevenLabs Music API Key": "Clau API d'ElevenLabs ([obtén una clau](https://elevenlabs.io/app/settings/api-keys))",
     "ElevenLabs API Key Help": "Aquesta clau també es fa servir per a la veu d'ElevenLabs. Es mostra oculta i es desa al fitxer local config.toml.",
@@ -201,7 +201,7 @@
     "ElevenLabs Connection Test Succeeded": "El compte i el pla d'ElevenLabs són vàlids. L'accés a l'API de música es comprovarà durant la generació.",
     "ElevenLabs Connection Test Failed": "No s'ha pogut comprovar el compte d'ElevenLabs: {error}",
     "ElevenLabs Paid Plan Required": "La clau API és vàlida, però l'API de música d'ElevenLabs requereix un pla de pagament. Canvia de pla abans de generar música.",
-    "ElevenLabs BGM Fallback Warning": "El vídeo {index} s'ha generat sense música d'ElevenLabs perquè la petició de música ha fallat.",
+    "ElevenLabs BGM Fallback Warning": "La música de fons ElevenLabs ha fallat per al vídeo {index}; la cadena de reserva ha continuat.",
     "Custom Background Music File": "O introdueix la ruta d'un fitxer de música",
     "Upload Background Music": "Carrega música de fons",
     "Upload Background Music Help": "Carrega un fitxer MP3, M4A, AAC, WAV, FLAC, OGG, OPUS o WMA de fins a 30 MB. Es desarà de manera permanent quan iniciïs la generació del vídeo.",
@@ -785,6 +785,18 @@
     "Theme Motion": "Animació del logo",
     "Theme Panel Title": "Tema de marca · Shutter C",
     "Theme Radius": "Radi de les cantonades",
-    "Theme Reset": "Restableix el tema"
+    "Theme Reset": "Restableix el tema",
+    "Capability Group Music": "Música",
+    "Music Source Unset": "No definit (només l'elecció de la tasca)",
+    "Music Primary Source Help": "La font de música prioritària només participa en l'ordre de reserva quan la tasca selecciona un proveïdor de música basat en servei (Sonilo / ElevenLabs / música fora de línia integrada); mai canvia l'elecció de música de fons de la pàgina de creació.",
+    "Music Chain Help": "Primer va la font de música triada per la tasca, després la font prioritària i les reserves en ordre; quan tota la cadena no està disponible, la tasca falla en la comprovació prèvia i informa del que falta.",
+    "Music Score Spec Hint": "La música fora de línia integrada necessita una especificació de partitura, no una indicació: fins que la pàgina de creació en proporcioni una, les tasques la consideren no disponible i passen a la font següent.",
+    "Score Synth BGM Fallback Warning": "La música fora de línia integrada ha fallat per al vídeo {index}; la cadena de reserva ha continuat.",
+    "Music Source Switched Warning": "La música de fons del vídeo {index} ha canviat de {primary} a {source}.",
+    "Music All Sources Failed Warning": "Totes les fonts de música de fons han fallat per al vídeo {index}; el vídeo s'ha generat sense música de fons.",
+    "Music Mix Failed Warning": "S'ha generat la música de fons per al vídeo {index}, però la mescla final ha fallat; el vídeo no té música de fons.",
+    "platform_label.score_synth": "Música fora de línia integrada (music-skill)",
+    "platform_label.sonilo": "Sonilo",
+    "platform_label.elevenlabs": "ElevenLabs"
   }
 }

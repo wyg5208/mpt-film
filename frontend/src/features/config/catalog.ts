@@ -64,6 +64,7 @@ export const MATERIAL_CAPABILITY_TAB_LABEL_KEYS = [
   "Capability Group AI Image",
   "Capability Group Stock Video",
   "Capability Group Stock Image",
+  "Capability Group Music",
 ];
 
 export const MATERIAL_GROUP_PROVIDER_TAB: Record<string, string> = {
@@ -71,7 +72,31 @@ export const MATERIAL_GROUP_PROVIDER_TAB: Record<string, string> = {
   ai_image: "Provider Image Tab",
   stock_video: "Provider Stock Search Tab",
   stock_image: "Provider Stock Search Tab",
+  music: "Provider Music Tab",
 };
+
+// Same grouping/order as app/models/service_catalog.py MUSIC_SOURCE_GROUPS.
+// 配乐不是素材：主源与备用槽写独立键（music_source / music_source_backup1/2），
+// 不与创作页的背景音乐选择同步。
+export const MUSIC_SOURCE_GROUPS: Record<string, string[]> = {
+  music: ["score_synth", "sonilo", "elevenlabs"],
+};
+
+// Mirror of Main.py `_music_source_labels`: brand names stay untranslated, so the
+// fallback is the brand name itself rather than the raw source id.
+export const MUSIC_SOURCE_LABELS: Record<string, { key: string; fallback: string }> = {
+  score_synth: {
+    key: "platform_label.score_synth",
+    fallback: "Built-in offline score (music-skill)",
+  },
+  sonilo: { key: "platform_label.sonilo", fallback: "Sonilo" },
+  elevenlabs: { key: "platform_label.elevenlabs", fallback: "ElevenLabs" },
+};
+
+export function musicLabel(id: string, t: (key: string) => string): string {
+  const meta = MUSIC_SOURCE_LABELS[id];
+  return meta ? translateOr(t, meta.key, meta.fallback) : id;
+}
 
 // Mirror of Main.py TTS_SERVER_OPTIONS (fixed English display labels, not
 // translated on the Streamlit side either).
@@ -139,6 +164,24 @@ export function useTtsServers() {
       api.get<{ servers: { id: string; label: string; available: boolean }[] }>(
         "/tts-servers"
       ),
+  });
+}
+
+export type MusicSourceStatus = {
+  groups: {
+    group: string;
+    providers: string[];
+    sources: { id: string; available: boolean; requires_score_spec: boolean }[];
+  }[];
+};
+
+// 配乐来源就绪口径与任务预检同源（app/services/source_failover.py）：在线服务看
+// Key，内置离线配乐看运行时资产是否下载到位。素材页的 overview.material 不含配乐，
+// 所以这里必须走独立端点，不能拿素材就绪冒充配乐就绪。
+export function useMusicSources() {
+  return useQuery({
+    queryKey: ["music-sources"],
+    queryFn: () => api.get<MusicSourceStatus>("/music-sources"),
   });
 }
 

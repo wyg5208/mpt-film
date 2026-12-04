@@ -189,7 +189,7 @@
     "Test Sonilo Connection": "Kiểm tra kết nối Sonilo",
     "Sonilo Connection Test Succeeded": "Kết nối Sonilo thành công.",
     "Sonilo Connection Test Failed": "Kết nối Sonilo thất bại: {error}",
-    "Sonilo BGM Fallback Warning": "Video {index} được tạo không có nhạc Sonilo vì yêu cầu tạo nhạc thất bại.",
+    "Sonilo BGM Fallback Warning": "Nhạc nền Sonilo cho video {index} thất bại; chuỗi dự phòng vẫn tiếp tục.",
     "ElevenLabs Background Music": "Nhạc tự động phù hợp với video (ElevenLabs)",
     "ElevenLabs Music API Key": "Khóa API ElevenLabs ([Lấy khóa](https://elevenlabs.io/app/settings/api-keys))",
     "ElevenLabs API Key Help": "Khóa này được dùng chung với ElevenLabs TTS, được che và lưu trong config.toml cục bộ.",
@@ -201,7 +201,7 @@
     "ElevenLabs Connection Test Succeeded": "Tài khoản và gói ElevenLabs đã được kiểm tra. Quyền truy cập Music API sẽ được xác nhận khi tạo nhạc.",
     "ElevenLabs Connection Test Failed": "Kiểm tra tài khoản ElevenLabs thất bại: {error}",
     "ElevenLabs Paid Plan Required": "Khóa API hợp lệ, nhưng ElevenLabs Music API yêu cầu gói trả phí. Hãy nâng cấp tài khoản trước khi tạo nhạc.",
-    "ElevenLabs BGM Fallback Warning": "Video {index} được tạo không có nhạc ElevenLabs vì yêu cầu tạo nhạc thất bại.",
+    "ElevenLabs BGM Fallback Warning": "Nhạc nền ElevenLabs cho video {index} thất bại; chuỗi dự phòng vẫn tiếp tục.",
     "Custom Background Music File": "Hoặc nhập đường dẫn nhạc tùy chỉnh",
     "Upload Background Music": "Tải nhạc nền lên",
     "Upload Background Music Help": "Tải lên tệp MP3, M4A, AAC, WAV, FLAC, OGG, OPUS hoặc WMA tối đa 30 MB. Tệp sẽ được lưu lâu dài khi bắt đầu tạo video.",
@@ -785,6 +785,18 @@
     "Theme Motion": "Chuyển động logo",
     "Theme Panel Title": "Chủ đề thương hiệu · Shutter C",
     "Theme Radius": "Bán kính góc",
-    "Theme Reset": "Đặt lại chủ đề"
+    "Theme Reset": "Đặt lại chủ đề",
+    "Capability Group Music": "Nhạc",
+    "Music Source Unset": "Chưa đặt (chỉ dùng lựa chọn của tác vụ)",
+    "Music Primary Source Help": "Nguồn nhạc ưu tiên chỉ tham gia thứ tự dự phòng khi tác vụ chọn nhà cung cấp nhạc dựa trên dịch vụ (Sonilo / ElevenLabs / nhạc ngoại tuyến tích hợp); nó không bao giờ thay đổi lựa chọn nhạc nền trên trang tạo video.",
+    "Music Chain Help": "Nguồn nhạc do tác vụ chọn được ưu tiên trước, sau đó đến nguồn ưu tiên và các nguồn dự phòng theo thứ tự; khi cả chuỗi đều không khả dụng, tác vụ sẽ dừng ở bước kiểm tra trước và cho biết còn thiếu gì.",
+    "Music Score Spec Hint": "Nhạc ngoại tuyến tích hợp cần một bản mô tả bản nhạc chứ không phải câu lệnh gợi ý: cho đến khi trang tạo video cung cấp bản mô tả đó, tác vụ coi nguồn này là không khả dụng và chuyển sang nguồn tiếp theo.",
+    "Score Synth BGM Fallback Warning": "Nhạc ngoại tuyến tích hợp cho video {index} thất bại; chuỗi dự phòng vẫn tiếp tục.",
+    "Music Source Switched Warning": "Nhạc nền của video {index} đã chuyển từ {primary} sang {source}.",
+    "Music All Sources Failed Warning": "Mọi nguồn nhạc nền cho video {index} đều thất bại; video đã được tạo không có nhạc nền.",
+    "Music Mix Failed Warning": "Nhạc nền cho video {index} đã được tạo nhưng bước trộn cuối cùng thất bại; video không có nhạc nền.",
+    "platform_label.score_synth": "Nhạc ngoại tuyến tích hợp (music-skill)",
+    "platform_label.sonilo": "Sonilo",
+    "platform_label.elevenlabs": "ElevenLabs"
   }
 }

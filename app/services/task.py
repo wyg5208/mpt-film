@@ -55,6 +55,8 @@ from app.services import upload_post
 from app.services import social_auto_upload
 from app.services import publish_history
 from app.services import state as sm
+from app.services.score_synth import bgm as score_synth_bgm
+from app.services.score_synth import status as score_synth_status
 from app.utils import file_security, utils
 from app.utils.subtitle_writer import staged_subtitle_file
 
@@ -122,6 +124,13 @@ _VIDEO_MUSIC_PROVIDERS = {
         "warning_code": "elevenlabs_bgm_failed",
         "display_name": "ElevenLabs",
     },
+    "score_synth": {
+        "service": score_synth_bgm,
+        "error_type": score_synth_bgm.ScoreSynthBgmError,
+        "suffix": ".wav",
+        "warning_code": "score_synth_bgm_failed",
+        "display_name": "Built-in Offline Score",
+    },
 }
 
 
@@ -144,6 +153,45 @@ def _get_video_music_prompt(params: VideoParams) -> str:
     if params.bgm_type == "sonilo" and not prompt:
         prompt = str(params.sonilo_bgm_prompt or "").strip()
     return prompt
+
+
+def _score_spec_of(params: VideoParams):
+    """任务携带的乐谱规格。
+
+    内置离线配乐要的是一份乐谱规格而不是提示词。创作面板尚未提供该字段时为空，
+    调用方必须据此判定该来源本次不可用，绝不拿内置示例规格冒充用户的选择。
+    """
+    return getattr(params, "score_spec", None)
+
+
+def _music_source_blocker(source_id: str, params: VideoParams) -> str:
+    """返回该配乐来源本次不可用的原因；空串表示可以尝试生成。
+
+    只做不计费的前置判断：本地就绪（Key / 离线资产）、任务是否带乐谱规格，以及
+    供应商自带的不计费账号检查。运行期失败仍由生成阶段按同一顺序逐个尝试。
+    """
+    provider = _VIDEO_MUSIC_PROVIDERS[source_id]
+    service = provider["service"]
+    display_name = provider["display_name"]
+    if source_id == "score_synth":
+        status = score_synth_status.probe()
+        if not status.get("ready"):
+            # 资产没下载到位时，把"缺什么、去哪下、放到哪"原样交给用户，不代下载。
+            summary = str(status.get("summary") or "内置离线配乐资产未到位")
+            guidance = str(status.get("guidance") or "").strip()
+            return f"{summary}\n{guidance}" if guidance else summary
+        if not _score_spec_of(params):
+            return "内置离线配乐需要一份乐谱规格，当前任务没有提供"
+        return ""
+    if not service.is_enabled():
+        return f"{display_name} background music requires an API key"
+    validate_access = getattr(service, "validate_generation_access", None)
+    if callable(validate_access):
+        try:
+            validate_access()
+        except provider["error_type"] as exc:
+            return str(exc)
+    return ""
 
 
 def is_task_busy(task: dict | None) -> bool:
@@ -1233,6 +1281,16 @@ def generate_final_videos(
         video_music_provider is not None
         and bgm_service.should_use_bgm(params.bgm_type, params.bgm_volume)
     )
+    # 配乐备用链：任务指定来源优先，其后依次是素材来源页配置的主源与两个备用槽。
+    # 这里只给出尝试顺序；是否可用由生成阶段逐个尝试时判定，运行期失败就切下一家。
+    music_candidates = (
+        source_failover.music_source_candidates(
+            config.snapshot_config_with_pending(config.app),
+            preferred=params.bgm_type,
+        )
+        if video_music_requested
+        else ()
+    )
     # Matching preserves keyword order; batch allocation varies each keyword's candidates.
     if params.match_materials_to_script:
         video_concat_mode = VideoConcatMode.sequential
@@ -1322,30 +1380,53 @@ def generate_final_videos(
         # 误用。只有音量大于 0 才生成代理并调用付费 API；0 音量统一跳过。
         bgm_file_override = "" if video_music_provider else None
         if video_music_requested:
-            service = video_music_provider["service"]
-            display_name = video_music_provider["display_name"]
-            warning_code = video_music_provider["warning_code"]
-            generated_bgm_path = path.join(
-                utils.task_dir(task_id),
-                (f"{params.bgm_type}-bgm-{index}{video_music_provider['suffix']}"),
-            )
-            try:
-                service.generate_bgm(
-                    video_path=combined_video_path,
-                    output_path=generated_bgm_path,
-                    video_duration=audio_duration,
-                    prompt=_get_video_music_prompt(params),
+            for source_id in music_candidates:
+                provider = _VIDEO_MUSIC_PROVIDERS[source_id]
+                service = provider["service"]
+                display_name = provider["display_name"]
+                generated_bgm_path = path.join(
+                    utils.task_dir(task_id),
+                    (f"{source_id}-bgm-{index}{provider['suffix']}"),
                 )
+                # 离线渲染链要的是乐谱规格；在线服务只看提示词，不接受额外参数。
+                extra_kwargs = (
+                    {"spec": _score_spec_of(params)}
+                    if source_id == "score_synth"
+                    else {}
+                )
+                try:
+                    service.generate_bgm(
+                        video_path=combined_video_path,
+                        output_path=generated_bgm_path,
+                        video_duration=audio_duration,
+                        prompt=_get_video_music_prompt(params),
+                        **extra_kwargs,
+                    )
+                except provider["error_type"] as exc:
+                    # 视频、旁白和字幕都已生成时，配乐临时失败不应浪费整条任务：
+                    # 记录警告并继续尝试备用来源，全部失败则本条视频禁用 BGM。
+                    logger.warning(
+                        f"{display_name} BGM generation failed: task_id={task_id}, "
+                        f"video_index={index}, error={exc}"
+                    )
+                    warnings.append(
+                        {"code": provider["warning_code"], "video_index": index}
+                    )
+                    continue
                 bgm_file_override = generated_bgm_path
-            except video_music_provider["error_type"] as exc:
-                # 视频、旁白和字幕都已生成时，第三方配乐临时失败不应浪费整条
-                # 任务。当前视频明确禁用 BGM，并把降级结果返回 WebUI 提醒用户。
-                logger.warning(
-                    f"{display_name} BGM generation failed: task_id={task_id}, "
-                    f"video_index={index}, error={exc}"
+                if source_id != params.bgm_type:
+                    warnings.append({
+                        "code": "music_source_switched",
+                        "video_index": index,
+                        "primary": params.bgm_type,
+                        "source": source_id,
+                    })
+                break
+            else:
+                # 整条链都失败：最终结果必须明确告诉用户，不能只留一串单源失败警告。
+                warnings.append(
+                    {"code": "music_all_sources_failed", "video_index": index}
                 )
-                bgm_file_override = ""
-                warnings.append({"code": warning_code, "video_index": index})
 
         logger.info(f"\n\n## generating video: {index} => {final_video_path}")
         bgm_mix_succeeded = video.generate_video(
@@ -1361,15 +1442,11 @@ def generate_final_videos(
             and bgm_file_override
             and not bgm_mix_succeeded
         ):
-            # 第三方已成功返回并通过 FFmpeg 校验，但 MoviePy 最终混音仍可能
-            # 因运行环境失败。视频服务会保留无 BGM 成片；API 生成失败时
-            # override 为空，因此不会重复追加警告。
-            warnings.append(
-                {
-                    "code": video_music_provider["warning_code"],
-                    "video_index": index,
-                }
-            )
+            # 配乐已成功生成并通过 FFmpeg 校验，但 MoviePy 最终混音仍可能因运行环境
+            # 失败。视频服务会保留无 BGM 成片；配乐生成失败时 override 为空，因此不会
+            # 重复追加警告。混音失败与"某个来源生成失败"是两件事，用独立代码避免
+            # 文案把责任推给已经成功的来源。
+            warnings.append({"code": "music_mix_failed", "video_index": index})
 
         final_video_paths.append(final_video_path)
         combined_video_paths.append(combined_video_path)
@@ -2276,12 +2353,6 @@ def _run_pipeline(
     if video_music_enabled:
         service = video_music_provider["service"]
         display_name = video_music_provider["display_name"]
-        if not service.is_enabled():
-            return _mark_task_failed(
-                task_id,
-                "preflight",
-                f"{display_name} background music requires an API key",
-            )
 
         # WebUI 会限制输入长度，但 API、CLI 和历史任务可以绕过前端控件。
         # 在生成脚本、配音和素材之前按供应商上限再次校验，避免完整视频合成后
@@ -2295,14 +2366,31 @@ def _run_pipeline(
                 (f"{display_name} music prompt exceeds {max_prompt_length} characters"),
             )
 
-        # 供应商可以选择提供不计费的账号前置检查。检查函数只应抛出确定性
-        # 错误；网络波动或权限范围无法确认时由服务层记录警告并继续实际生成。
-        validate_access = getattr(service, "validate_generation_access", None)
-        if callable(validate_access):
-            try:
-                validate_access()
-            except video_music_provider["error_type"] as exc:
-                return _mark_task_failed(task_id, "preflight", str(exc))
+        # 配乐按 [任务指定来源, 配置主源, 备用1, 备用2] 逐个确认本次能不能真的生成：
+        # 缺 Key、账号套餐不支持、离线资产没下载到位、任务没带乐谱规格都算不可用，
+        # 换下一家继续。链上有可用来源时，生成阶段再按同一顺序逐个尝试；整条链都
+        # 不可用则必须在昂贵步骤前失败，既不白烧 LLM/TTS/素材额度，也让用户看到到底
+        # 缺什么（离线资产没到位时附带官网下载指引）。
+        blockers = []
+        for source_id in source_failover.music_source_candidates(
+            config.snapshot_config_with_pending(config.app), preferred=params.bgm_type
+        ):
+            blocker = _music_source_blocker(source_id, params)
+            if not blocker:
+                break
+            provider_name = _VIDEO_MUSIC_PROVIDERS[source_id]["display_name"]
+            logger.warning(
+                f"{provider_name} background music unavailable: "
+                f"task_id={task_id}, reason={blocker}"
+            )
+            blockers.append(f"{provider_name}: {blocker}")
+        else:
+            return _mark_task_failed(
+                task_id,
+                "preflight",
+                "no usable background music source in the fallback chain: "
+                + "; ".join(blockers),
+            )
 
     # 只有 script/terms 中间产物不需要 FFmpeg（它们不生成音频或视频）。API、
     # CLI 和 WebUI 都通过这个共享入口执行任务，因此在此统一探测，而不是

@@ -183,6 +183,36 @@ def list_video_sources(request: Request):
     return utils.get_response(200, {"groups": groups})
 
 
+@router.get("/music-sources", summary="Background music source groups + local readiness")
+def list_music_sources(request: Request):
+    """配乐来源清单与本地就绪徽标（与素材来源页配乐 TAB、任务预检同一口径）。
+
+    ``requires_score_spec`` 如实标出内置离线配乐：它要的是一份乐谱规格而不是提示词，
+    创作面板提供规格之前，任务预检会把它判为本次不可用并切到备用来源。
+    """
+    from app.models import service_catalog
+    from app.services import source_failover
+
+    groups = [
+        {
+            "group": group,
+            "providers": list(sources),
+            "sources": [
+                {
+                    "id": source_id,
+                    "available": bool(
+                        source_failover.music_source_available(source_id)
+                    ),
+                    "requires_score_spec": source_id == "score_synth",
+                }
+                for source_id in sources
+            ],
+        }
+        for group, sources in service_catalog.MUSIC_SOURCE_GROUPS.items()
+    ]
+    return utils.get_response(200, {"groups": groups})
+
+
 @router.get("/fonts", summary="Fonts available under the font directory")
 def list_fonts(request: Request):
     font_dir = utils.font_dir()
@@ -266,22 +296,9 @@ def service_platforms(request: Request):
     }
 
     def _music_ready(service_id: str) -> bool:
-        if service_id == "sonilo":
-            return bool(
-                str(config.app.get("sonilo_api_key", "") or "").strip()
-                or os.getenv("SONILO_API_KEY", "").strip()
-            )
-        if service_id == "elevenlabs":
-            return bool(
-                str(config.elevenlabs.get("api_key", "") or "").strip()
-                or os.getenv("ELEVENLABS_API_KEY", "").strip()
-            )
-        if service_id == "score_synth":
-            # 内置离线配乐不看 Key，只看运行时资产是否下载到位；轻量判断，不哈希大文件。
-            from app.services.score_synth import status as score_status
-
-            return score_status.is_ready()
-        return False
+        # 就绪口径统一走 source_failover.music_source_available：在线服务看 Key，
+        # 内置离线配乐看运行时资产是否下载到位（轻量判断，不哈希大文件）。
+        return bool(source_failover.music_source_available(service_id))
 
     def _platform_ready(platform) -> bool:
         if any(service_id in configured_llm for service_id in platform.llm_ids):

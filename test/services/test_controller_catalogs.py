@@ -60,6 +60,26 @@ class TestCatalogEndpoints(unittest.TestCase):
         self.assertIn("stock_video", names)
         self.assertNotIn("local", names)  # 就绪度输出跳过 local 组
 
+    def test_music_sources_groups_and_readiness(self):
+        response = self.client.get("/api/v1/music-sources")
+        self.assertEqual(response.status_code, 200)
+        groups = response.json()["data"]["groups"]
+        self.assertEqual([group["group"] for group in groups], ["music"])
+        sources = {item["id"]: item for item in groups[0]["sources"]}
+        # 清单与 service_catalog.MUSIC_SOURCE_GROUPS 同源，且顺序固定。
+        self.assertEqual(list(sources), ["score_synth", "sonilo", "elevenlabs"])
+        for item in sources.values():
+            self.assertIsInstance(item["available"], bool)
+        # 内置离线配乐要的是乐谱规格而不是提示词，必须如实标注。
+        self.assertTrue(sources["score_synth"]["requires_score_spec"])
+        self.assertFalse(sources["sonilo"]["requires_score_spec"])
+        self.assertFalse(sources["elevenlabs"]["requires_score_spec"])
+        # 就绪口径复用服务自身的 is_enabled，不在控制器里另算一套。
+        with patch("app.services.sonilo.is_enabled", return_value=True):
+            ready = self.client.get("/api/v1/music-sources").json()["data"]["groups"][0]
+        sonilo = next(item for item in ready["sources"] if item["id"] == "sonilo")
+        self.assertTrue(sonilo["available"])
+
     def test_fonts_lists_only_font_files(self):
         with open(os.path.join(self.root, "demo.ttf"), "wb") as handle:
             handle.write(b"font")

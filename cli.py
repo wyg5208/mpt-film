@@ -231,10 +231,11 @@ def _image_motion(value: str) -> str:
     return normalized
 
 
-# 只有这些取值会请求外部音乐生成服务，因此只有它们消费配乐提示词。取值需与
-# app/services/task.py 的 _VIDEO_MUSIC_PROVIDERS 保持一致；集中定义后，新增
-# 配乐供应商不会再次遗漏 --bgm-type 校验、批量校验和提示词参数。
-_CLI_MUSIC_BGM_TYPES = ("sonilo", "elevenlabs")
+# 只有这些取值会请求配乐生成（在线服务或内置离线渲染链），因此只有它们消费配乐
+# 提示词。取值需与 app/services/task.py 的 _VIDEO_MUSIC_PROVIDERS 保持一致；
+# test_cli 会遍历运行时注册表校验这份清单，新增供应商时不会静默漂移。这里不能
+# 在模块级导入任务链：--help 必须保持不初始化应用。
+_CLI_MUSIC_BGM_TYPES = ("elevenlabs", "score_synth", "sonilo")
 _BGM_TYPE_CHOICES_TEXT = "none, random, custom, " + ", ".join(_CLI_MUSIC_BGM_TYPES)
 _BGM_TYPE_METAVAR = "{none,random,custom," + ",".join(_CLI_MUSIC_BGM_TYPES) + "}"
 
@@ -548,7 +549,8 @@ Batch manifests:
         metavar=_BGM_TYPE_METAVAR,
         help=(
             "background music mode; Sonilo reads its API key from config.toml or "
-            "SONILO_API_KEY, ElevenLabs from config.toml or ELEVENLABS_API_KEY; "
+            "SONILO_API_KEY, ElevenLabs from config.toml or ELEVENLABS_API_KEY, "
+            "score_synth renders offline and needs a score spec; "
             "--bgm-file implies custom when omitted (default: random)"
         ),
     )
@@ -833,7 +835,7 @@ Batch manifests:
         and args.bgm_type not in _CLI_MUSIC_BGM_TYPES
     ):
         parser.error(
-            "--video-music-prompt requires --bgm-type sonilo or elevenlabs"
+            "--video-music-prompt requires --bgm-type " + " or ".join(_CLI_MUSIC_BGM_TYPES)
         )
 
     if (

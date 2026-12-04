@@ -183,7 +183,7 @@
     "Test Sonilo Connection": "Sonilo ilə əlaqəni yoxla",
     "Sonilo Connection Test Succeeded": "Sonilo ilə əlaqə uğurla quruldu.",
     "Sonilo Connection Test Failed": "Sonilo ilə əlaqə qurulmadı: {error}",
-    "Sonilo BGM Fallback Warning": "Musiqi sorğusu uğursuz olduğu üçün {index} nömrəli video Sonilo fon musiqisi olmadan yaradıldı.",
+    "Sonilo BGM Fallback Warning": "{index} nömrəli video üçün Sonilo fon musiqisi alınmadı; ehtiyat zəncir davam etdi.",
     "ElevenLabs Background Music": "Videoya avtomatik uyğunlaşdırılan musiqi (ElevenLabs AI)",
     "ElevenLabs Music API Key": "ElevenLabs API açarı ([API açarını al](https://elevenlabs.io/app/settings/api-keys))",
     "ElevenLabs API Key Help": "Bu açar ElevenLabs TTS ilə ortaq istifadə olunur. O, gizlədilir və lokal config.toml faylında saxlanılır.",
@@ -195,7 +195,7 @@
     "ElevenLabs Connection Test Succeeded": "ElevenLabs hesabı və tarif planı yoxlamadan keçdi. Musiqi API-sinə giriş yaratma zamanı təsdiqlənəcək.",
     "ElevenLabs Connection Test Failed": "ElevenLabs hesabı yoxlanıla bilmədi: {error}",
     "ElevenLabs Paid Plan Required": "API açarı etibarlıdır, lakin ElevenLabs Music API ödənişli tarif planı tələb edir. Musiqi yaratmazdan əvvəl hesab ödənişli tarif planına keçirilməlidir.",
-    "ElevenLabs BGM Fallback Warning": "Musiqi sorğusu uğursuz olduğu üçün {index} nömrəli video ElevenLabs fon musiqisi olmadan yaradıldı.",
+    "ElevenLabs BGM Fallback Warning": "{index} nömrəli video üçün ElevenLabs fon musiqisi alınmadı; ehtiyat zəncir davam etdi.",
     "Custom Background Music File": "Və ya fərdi musiqi faylının yolunu daxil et",
     "Upload Background Music": "Fon musiqisini yüklə",
     "Upload Background Music Help": "30 MB-dək MP3, M4A, AAC, WAV, FLAC, OGG, OPUS və ya WMA faylı yüklənməlidir. Video yaradılmağa başlayanda fayl daimi saxlanılacaq.",
@@ -785,6 +785,18 @@
     "Theme Motion": "Loqo animasiyası",
     "Theme Panel Title": "Brend teması · Shutter C",
     "Theme Radius": "Künclərin radiusu",
-    "Theme Reset": "Temani sıfırla"
+    "Theme Reset": "Temani sıfırla",
+    "Capability Group Music": "Musiqi",
+    "Music Source Unset": "Təyin edilməyib (yalnız tapşırığın öz seçimi)",
+    "Music Primary Source Help": "Prioritet musiqi mənbəyi yalnız tapşırıq xidmət əsaslı musiqi təminatçısı seçdikdə (Sonilo / ElevenLabs / daxili oflayn musiqi) ehtiyat sırasına qoşulur; yaradılış səhifəsindəki fon musiqisi seçimini heç vaxt dəyişmir.",
+    "Music Chain Help": "Tapşırığın seçdiyi musiqi mənbəyi birinci gəlir, sonra prioritet mənbə və ehtiyatlar ardıcıllıqla yoxlanılır; bütün zəncir əlçatmaz olduqda tapşırıq ilkin yoxlamada dayanır və nəyin çatışmadığını bildirir.",
+    "Music Score Spec Hint": "Daxili oflayn musiqi üçün tələb deyil, musiqi spesifikasiyası lazımdır: yaradılış səhifəsi onu təqdim edənə qədər tapşırıqlar bu mənbəni əlçatmaz sayır və növbəti mənbəyə keçir.",
+    "Score Synth BGM Fallback Warning": "{index} nömrəli video üçün daxili oflayn musiqi alınmadı; ehtiyat zəncir davam etdi.",
+    "Music Source Switched Warning": "{index} nömrəli videonun fon musiqisi mənbəyi {primary} mənbəyindən {source} mənbəyinə dəyişdi.",
+    "Music All Sources Failed Warning": "{index} nömrəli video üçün bütün musiqi mənbələri uğursuz oldu; video fon musiqisi olmadan yaradıldı.",
+    "Music Mix Failed Warning": "{index} nömrəli video üçün fon musiqisi yaradıldı, lakin yekun qarışdırma alınmadı; videoda fon musiqisi yoxdur.",
+    "platform_label.score_synth": "Daxili oflayn musiqi (music-skill)",
+    "platform_label.sonilo": "Sonilo",
+    "platform_label.elevenlabs": "ElevenLabs"
   }
 }

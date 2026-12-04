@@ -26,13 +26,17 @@ import {
 } from "../settings/SettingsPage";
 import {
   MATERIAL_CAPABILITY_TAB_LABEL_KEYS,
+  MATERIAL_GROUP_PROVIDER_TAB,
+  MUSIC_SOURCE_GROUPS,
   PROVIDER_TAB_LABEL_KEYS,
   TTS_SERVERS,
   VIDEO_SOURCE_GROUPS,
   llmProviderLabel,
   materialLabel,
+  musicLabel,
   translateOr,
   useLlmProviders,
+  useMusicSources,
   useTtsServers,
   type LlmProviderMeta,
 } from "./catalog";
@@ -845,9 +849,26 @@ const PROVIDER_TABS = PROVIDER_TAB_LABEL_KEYS.map((labelKey, index) => ({
     }[["overview", "text", "video", "image", "voiceover", "music", "stock"][index]] ?? undefined,
 }));
 
+// 跨页一次性目标 TAB：能力页点“前往服务商配置”时写入，服务商页挂载时消费。
+// Streamlit 用 session_state 键做同一件事，这里用模块级变量避免改路由签名。
+let pendingProviderTab: string | null = null;
+
+function requestProviderTab(group: string) {
+  const labelKey = MATERIAL_GROUP_PROVIDER_TAB[group];
+  const target = PROVIDER_TABS.find((item) => item.labelKey === labelKey);
+  pendingProviderTab = target?.key ?? null;
+  navigate("/config/llm");
+}
+
+function consumePendingProviderTab(): string | null {
+  const next = pendingProviderTab;
+  pendingProviderTab = null;
+  return next;
+}
+
 export function ProvidersPage() {
   const { t } = useI18n();
-  const [tab, setTab] = useState("overview");
+  const [tab, setTab] = useState(() => consumePendingProviderTab() ?? "overview");
   const active = PROVIDER_TABS.find((item) => item.key === tab);
   return (
     <div className="config-page">
@@ -889,6 +910,7 @@ const MATERIAL_TABS = [
   { key: "ai_image", labelKey: "Capability Group AI Image" },
   { key: "stock_video", labelKey: "Capability Group Stock Video" },
   { key: "stock_image", labelKey: "Capability Group Stock Image" },
+  { key: "music", labelKey: "Capability Group Music" },
 ];
 
 function MaterialCapabilityTab({ group }: { group: string }) {
@@ -961,7 +983,98 @@ function MaterialCapabilityTab({ group }: { group: string }) {
         })}
       </div>
       <p className="muted">{t("Material Keys In Provider Page Hint")}</p>
-      <button className="btn" onClick={() => navigate("/config/llm")}>
+      <button className="btn" onClick={() => requestProviderTab(group)}>
+        {t("Open Provider Settings")}
+      </button>
+    </div>
+  );
+}
+
+// 配乐能力 TAB：三槽来源链 + 源状态 + 跳转服务商音乐 TAB，无任何 Key 输入。
+// 主源写独立键 app.music_source（允许“不设置”），备用槽写 music_source_backup1/2，
+// 任务只有在 bgm_type 属于服务型配乐时才按这条链 failover。
+function MusicCapabilityTab() {
+  const { t } = useI18n();
+  const app = useSection("app");
+  const save = useSaveSection("app");
+  const status = useMusicSources();
+  const sources = MUSIC_SOURCE_GROUPS.music ?? [];
+  const settings = (app.data ?? {}) as Record<string, unknown>;
+  const availability = new Map(
+    (status.data?.groups ?? [])
+      .flatMap((group) => group.sources)
+      .map((source) => [source.id, source.available])
+  );
+  if (app.isLoading) return <p className="muted">{t("Loading…")}</p>;
+  const savedPrimary = String(settings.music_source ?? "");
+  const primary = sources.includes(savedPrimary) ? savedPrimary : "";
+  return (
+    <div data-testid="material-tab-music">
+      <label className="field">
+        <span>{t("Priority Source")}</span>
+        <select
+          value={primary}
+          onChange={(e) => save.mutate({ music_source: e.target.value })}
+        >
+          <option value="">{t("Music Source Unset")}</option>
+          {sources.map((id) => (
+            <option key={id} value={id}>
+              {musicLabel(id, t)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="muted">{t("Music Primary Source Help")}</p>
+      {[1, 2].map((slot) => {
+        const key = `music_source_backup${slot}`;
+        const savedBackup = String(settings[key] ?? "");
+        const value = sources.includes(savedBackup) ? savedBackup : "";
+        return (
+          <label className="field" key={key}>
+            <span>{t(`Backup Source ${slot}`)}</span>
+            <select
+              value={value}
+              onChange={(e) => save.mutate({ [key]: e.target.value })}
+            >
+              <option value="">{t("Backup Slot Disabled")}</option>
+              {sources.map((id) => (
+                <option key={id} value={id}>
+                  {musicLabel(id, t)}
+                </option>
+              ))}
+            </select>
+          </label>
+        );
+      })}
+      <p className="muted">{t("Music Chain Help")}</p>
+      <p className="muted">{t("Music Score Spec Hint")}</p>
+      <div className="card">
+        <h3>{t("Source Status Section")}</h3>
+        {sources.map((id) => {
+          const ready = availability.get(id) ?? false;
+          // 内置离线配乐看的是资产在不在位，不是“配置了密钥”。
+          const badge =
+            id === "score_synth"
+              ? t(
+                  ready
+                    ? "Built-in Offline Score Asset Ready"
+                    : "Built-in Offline Score Asset Missing"
+                )
+              : t(
+                  ready
+                    ? "Provider Configured Badge"
+                    : "Provider Not Configured Badge"
+                );
+          return (
+            <p key={id} className="source-status">
+              <span className={ready ? "ok-mark" : "off-mark"}>{ready ? "✓" : "○"}</span>{" "}
+              {musicLabel(id, t)} · {badge}
+            </p>
+          );
+        })}
+      </div>
+      <p className="muted">{t("Material Keys In Provider Page Hint")}</p>
+      <button className="btn" onClick={() => requestProviderTab("music")}>
         {t("Open Provider Settings")}
       </button>
     </div>
@@ -984,7 +1097,11 @@ export function MaterialPage() {
           </button>
         ))}
       </div>
-      <MaterialCapabilityTab group={tab} />
+      {tab === "music" ? (
+        <MusicCapabilityTab />
+      ) : (
+        <MaterialCapabilityTab group={tab} />
+      )}
     </div>
   );
 }

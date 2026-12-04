@@ -3089,6 +3089,46 @@ def _render_generation_task_snapshot(task_id, task):
                     index=warning.get("video_index", "")
                 )
             )
+        elif (
+            isinstance(warning, Mapping)
+            and warning.get("code") == "score_synth_bgm_failed"
+        ):
+            st.warning(
+                tr("Score Synth BGM Fallback Warning").format(
+                    index=warning.get("video_index", "")
+                )
+            )
+        elif (
+            isinstance(warning, Mapping)
+            and warning.get("code") == "music_source_switched"
+        ):
+            labels = _music_source_labels()
+            st.warning(
+                tr("Music Source Switched Warning").format(
+                    index=warning.get("video_index", ""),
+                    primary=labels.get(
+                        warning.get("primary", ""), warning.get("primary", "")
+                    ),
+                    source=labels.get(
+                        warning.get("source", ""), warning.get("source", "")
+                    ),
+                )
+            )
+        elif (
+            isinstance(warning, Mapping)
+            and warning.get("code") == "music_all_sources_failed"
+        ):
+            st.warning(
+                tr("Music All Sources Failed Warning").format(
+                    index=warning.get("video_index", "")
+                )
+            )
+        elif isinstance(warning, Mapping) and warning.get("code") == "music_mix_failed":
+            st.warning(
+                tr("Music Mix Failed Warning").format(
+                    index=warning.get("video_index", "")
+                )
+            )
         else:
             st.warning(str(warning))
     _render_review_findings(review_findings)
@@ -4733,6 +4773,18 @@ def _activate_stock_image_source(widget_key):
     _save_runtime_config()
 
 
+def _activate_music_primary_source(widget_key):
+    """配乐能力 TAB 的第一优先下拉：只写配乐主源键，不改创作页的背景音乐选择。
+
+    配乐链只在任务选择了服务型配乐（Sonilo / ElevenLabs / 内置离线配乐）时参与
+    failover；创作页的随机、预设与自定义配乐行为完全不变。
+    """
+    selected = str(st.session_state[widget_key] or "").strip()
+    _set_runtime_config("app", "music_source", selected)
+    st.session_state["settings_material_group"] = "music"
+    _save_runtime_config()
+
+
 def _initialize_material_navigation(target, settings):
     """把设置弹窗/跳转目标映射为素材能力 TAB 预选（能力即素材分组）。"""
     capability = {
@@ -4766,6 +4818,15 @@ def _material_provider_labels():
         "openai_image": tr("OpenAI Compatible Text-to-Image"),
         "codex_image": tr("codex.image.label"),
         "local": tr("Local file"),
+    }
+
+
+def _music_source_labels():
+    """配乐来源展示名：复用平台标签，品牌名不随界面语言翻译。"""
+    return {
+        "score_synth": tr("platform_label.score_synth"),
+        "sonilo": tr("platform_label.sonilo"),
+        "elevenlabs": tr("platform_label.elevenlabs"),
     }
 
 
@@ -5928,6 +5989,7 @@ MATERIAL_GROUP_PROVIDER_TAB = {
     "ai_image": "Provider Image Tab",
     "stock_video": "Provider Stock Search Tab",
     "stock_image": "Provider Stock Search Tab",
+    "music": "Provider Music Tab",
 }
 
 # 配音服务固定展示顺序与默认文案（配音链与 Key 表单共用）。
@@ -5951,23 +6013,12 @@ def _tts_server_label(server_id):
 
 
 def _music_service_ready(service_id):
-    """配乐服务的本地就绪检查（口径与服务层一致，不探测连通性）。"""
-    if service_id == "sonilo":
-        return bool(
-            str(config.app.get("sonilo_api_key", "") or "").strip()
-            or os.getenv("SONILO_API_KEY", "").strip()
-        )
-    if service_id == "elevenlabs":
-        return bool(
-            str(config.elevenlabs.get("api_key", "") or "").strip()
-            or os.getenv("ELEVENLABS_API_KEY", "").strip()
-        )
-    if service_id == "score_synth":
-        # 内置离线配乐不看 Key，只看运行时资产是否下载到位；轻量判断，不哈希大文件。
-        from app.services.score_synth import status as score_status
+    """配乐服务的本地就绪检查（口径与服务层一致，不探测连通性）。
 
-        return score_status.is_ready()
-    return False
+    统一走 source_failover.music_source_available：在线服务看 Key，内置离线配乐看运行时
+    资产是否下载到位（轻量判断，不哈希大文件），避免界面与任务预检各算一套。
+    """
+    return bool(source_failover.music_source_available(service_id))
 
 
 def _service_platform_readiness(app_settings):
@@ -6957,11 +7008,14 @@ def _render_llm_provider_form(app_settings, llm_provider, is_open=True):
 
 
 # 素材能力 TAB 的标题（能力即素材分组，local 不参与备用链）。
+# 配乐不是素材，但与素材能力并列展示为第五个 TAB：三槽链与状态口径一致，
+# 主源写独立键 app.music_source，不与创作页的背景音乐选择同步。
 MATERIAL_CAPABILITY_TAB_LABEL_KEYS = (
     "Capability Group AI Video",
     "Capability Group AI Image",
     "Capability Group Stock Video",
     "Capability Group Stock Image",
+    "Capability Group Music",
 )
 
 
@@ -7052,14 +7106,105 @@ def _render_material_capability_tab(group, app_settings):
     )
 
 
+def _render_music_capability_tab(app_settings):
+    """配乐能力 TAB：三槽来源链 + 源状态 + 跳转服务商音乐 TAB，无任何 Key 输入。
+
+    配乐不是素材：主源写独立键 ``app.music_source``，备用槽写
+    ``app.music_source_backup1/2``，不与创作页的背景音乐选择同步。任务只有在
+    ``bgm_type`` 属于服务型配乐时才按这条链 failover。
+    """
+    providers = service_catalog.MUSIC_SOURCE_GROUPS["music"]
+    labels = _music_source_labels()
+    disabled_label = tr("Backup Slot Disabled")
+    unset_label = tr("Music Source Unset")
+
+    primary_widget_key = localized_widget_key("music_primary_select")
+    saved_source = str(app_settings.get("music_source", "") or "").strip()
+    default_primary = saved_source if saved_source in providers else ""
+    st.session_state[primary_widget_key] = default_primary
+    st.selectbox(
+        tr("Priority Source"),
+        options=[""] + list(providers),
+        key=primary_widget_key,
+        format_func=lambda source_id: (
+            unset_label if not source_id else labels.get(source_id, source_id)
+        ),
+        on_change=_activate_music_primary_source,
+        args=(primary_widget_key,),
+    )
+    st.caption(tr("Music Primary Source Help"))
+
+    for slot in (1, 2):
+        backup_config_key = f"music_source_backup{slot}"
+        backup_widget_key = localized_widget_key(f"music_backup{slot}_select")
+        saved_backup = str(app_settings.get(backup_config_key, "") or "").strip()
+        if saved_backup not in providers:
+            saved_backup = ""
+        st.session_state[backup_widget_key] = saved_backup
+        st.selectbox(
+            tr(f"Backup Source {slot}"),
+            options=[""] + list(providers),
+            key=backup_widget_key,
+            format_func=lambda source_id: (
+                disabled_label
+                if not source_id
+                else labels.get(source_id, source_id)
+            ),
+            on_change=_save_settings_change,
+            args=(
+                "app",
+                backup_config_key,
+                backup_widget_key,
+                lambda value: str(value or "").strip(),
+            ),
+        )
+    st.caption(tr("Music Chain Help"))
+
+    with st.container(border=True):
+        st.markdown(f"**{tr('Source Status Section')}**")
+        for source in providers:
+            ready = _music_service_ready(source)
+            badge = (
+                ":material/check_circle:"
+                if ready
+                else ":material/radio_button_unchecked:"
+            )
+            if source == "score_synth":
+                # 内置离线配乐看的是资产在不在位，不是“配置了密钥”。
+                status_text = tr(
+                    "Built-in Offline Score Asset Ready"
+                    if ready
+                    else "Built-in Offline Score Asset Missing"
+                )
+            else:
+                status_text = tr(
+                    "Provider Configured Badge"
+                    if ready
+                    else "Provider Not Configured Badge"
+                )
+            st.markdown(f"{badge} {labels[source]} · {status_text}")
+
+    st.caption(tr("Music Score Spec Hint"))
+    st.caption(tr("Material Keys In Provider Page Hint"))
+    st.button(
+        tr("Open Provider Settings"),
+        key="material_open_providers_music",
+        icon=":material/hub:",
+        on_click=_open_provider_settings_for_group,
+        args=("music",),
+    )
+
+
 def _render_material_settings_body(app_settings):
     """素材来源设置体；设置弹窗与一级素材来源页共用。
 
-    按能力分组为四个 TAB（AI 视频/AI 图片/库存视频/库存图片），每个能力
-    支持三槽来源链（第一优先写唯一主源键并与创作页同步；备用 1/2 按能力
-    分组存储）。Key 配置全部集中在服务商配置页，这里不再提供任何 Key 输入。
+    按能力分组为五个 TAB（AI 视频/AI 图片/库存视频/库存图片/配乐），每个能力
+    支持三槽来源链。素材的第一优先写唯一主源键并与创作页同步，备用 1/2 按能力
+    分组存储；配乐写独立键且不影响创作页。Key 配置全部集中在服务商配置页，
+    这里不再提供任何 Key 输入。
     """
-    groups = list(service_catalog.MATERIAL_CAPABILITY_GROUPS)
+    music_groups = list(service_catalog.MUSIC_SOURCE_GROUPS)
+    groups = list(service_catalog.MATERIAL_CAPABILITY_GROUPS) + music_groups
     panels = _mount_keyed_tabs(
         MATERIAL_CAPABILITY_TAB_LABEL_KEYS,
         "material_capability_tabs",
@@ -7069,7 +7214,10 @@ def _render_material_settings_body(app_settings):
     for panel, group in zip(panels, groups):
         with panel:
             if panel.open:
-                _render_material_capability_tab(group, app_settings)
+                if group in music_groups:
+                    _render_music_capability_tab(app_settings)
+                else:
+                    _render_material_capability_tab(group, app_settings)
 
 
 @st.dialog(

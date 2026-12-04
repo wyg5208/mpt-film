@@ -189,7 +189,7 @@
     "Test Sonilo Connection": "Sonilo 연결 테스트",
     "Sonilo Connection Test Succeeded": "Sonilo 연결에 성공했습니다.",
     "Sonilo Connection Test Failed": "Sonilo 연결 실패: {error}",
-    "Sonilo BGM Fallback Warning": "음악 요청이 실패하여 영상 {index}은(는) Sonilo 배경 음악 없이 생성되었습니다.",
+    "Sonilo BGM Fallback Warning": "영상 {index}의 Sonilo 배경 음악 생성에 실패했습니다. 대체 체인을 계속 진행했습니다.",
     "ElevenLabs Background Music": "영상 자동 매칭 음악 (ElevenLabs AI)",
     "ElevenLabs Music API Key": "ElevenLabs API 키 ([API 키 발급](https://elevenlabs.io/app/settings/api-keys))",
     "ElevenLabs API Key Help": "이 키는 ElevenLabs TTS와 공유됩니다. 마스킹된 상태로 로컬 config.toml에 저장됩니다.",
@@ -201,7 +201,7 @@
     "ElevenLabs Connection Test Succeeded": "ElevenLabs 계정과 요금제 확인을 통과했습니다. Music API 접근은 생성 시 확인됩니다.",
     "ElevenLabs Connection Test Failed": "ElevenLabs 계정 확인 실패: {error}",
     "ElevenLabs Paid Plan Required": "API 키는 유효하지만 ElevenLabs Music API는 유료 요금제가 필요합니다. 음악 생성 전에 계정을 업그레이드하세요.",
-    "ElevenLabs BGM Fallback Warning": "음악 요청이 실패하여 영상 {index}은(는) ElevenLabs 배경 음악 없이 생성되었습니다.",
+    "ElevenLabs BGM Fallback Warning": "영상 {index}의 ElevenLabs 배경 음악 생성에 실패했습니다. 대체 체인을 계속 진행했습니다.",
     "Custom Background Music File": "또는 커스텀 음악 경로 입력",
     "Upload Background Music": "배경 음악 업로드",
     "Upload Background Music Help": "MP3, M4A, AAC, WAV, FLAC, OGG, OPUS, WMA 파일을 최대 30MB까지 업로드할 수 있습니다. 영상 생성이 시작되면 영구 저장됩니다.",
@@ -785,6 +785,18 @@
     "Theme Motion": "로고 모션",
     "Theme Panel Title": "브랜드 테마 · Shutter C",
     "Theme Radius": "모서리 반경",
-    "Theme Reset": "테마 초기화"
+    "Theme Reset": "테마 초기화",
+    "Capability Group Music": "음악",
+    "Music Source Unset": "설정 안 함(작업 자체 선택만 사용)",
+    "Music Primary Source Help": "우선 음악 소스는 작업이 서비스 기반 음악 제공자(Sonilo / ElevenLabs / 내장 오프라인 음악)를 선택한 경우에만 대체 순서에 참여하며, 생성 페이지의 배경 음악 선택은 절대 바꾸지 않습니다.",
+    "Music Chain Help": "작업이 선택한 음악 소스가 먼저이고, 그다음 우선 소스와 예비 소스를 순서대로 시도합니다. 체인 전체를 사용할 수 없으면 작업은 사전 점검 단계에서 실패하고 무엇이 없는지 알려 줍니다.",
+    "Music Score Spec Hint": "내장 오프라인 음악에는 프롬프트가 아니라 악보 사양이 필요합니다. 생성 페이지가 사양을 제공하기 전까지 작업은 이 소스를 사용할 수 없는 것으로 보고 다음 소스로 대체합니다.",
+    "Score Synth BGM Fallback Warning": "영상 {index}의 내장 오프라인 음악 생성에 실패했습니다. 대체 체인을 계속 진행했습니다.",
+    "Music Source Switched Warning": "영상 {index}의 배경 음악 소스가 {primary}에서 {source}(으)로 전환되었습니다.",
+    "Music All Sources Failed Warning": "영상 {index}의 모든 배경 음악 소스가 실패하여 배경 음악 없이 영상을 생성했습니다.",
+    "Music Mix Failed Warning": "영상 {index}의 배경 음악은 생성되었지만 최종 믹싱에 실패하여 영상에 배경 음악이 없습니다.",
+    "platform_label.score_synth": "내장 오프라인 음악(music-skill)",
+    "platform_label.sonilo": "Sonilo",
+    "platform_label.elevenlabs": "ElevenLabs"
   }
 }

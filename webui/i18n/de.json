@@ -197,7 +197,7 @@
     "Test Sonilo Connection": "Sonilo-Verbindung testen",
     "Sonilo Connection Test Succeeded": "Sonilo-Verbindung erfolgreich.",
     "Sonilo Connection Test Failed": "Sonilo-Verbindung fehlgeschlagen: {error}",
-    "Sonilo BGM Fallback Warning": "Video {index} wurde ohne Sonilo-Hintergrundmusik erstellt, weil die Musikanfrage fehlgeschlagen ist.",
+    "Sonilo BGM Fallback Warning": "Die Sonilo-Hintergrundmusik für Video {index} ist fehlgeschlagen; die Ausweichkette wurde fortgesetzt.",
     "ElevenLabs Background Music": "Automatische Musik zum Video (ElevenLabs)",
     "ElevenLabs Music API Key": "ElevenLabs API-Schlüssel ([Schlüssel abrufen](https://elevenlabs.io/app/settings/api-keys))",
     "ElevenLabs API Key Help": "Dieser Schlüssel wird auch für ElevenLabs TTS verwendet, maskiert und lokal in config.toml gespeichert.",
@@ -209,7 +209,7 @@
     "ElevenLabs Connection Test Succeeded": "ElevenLabs-Konto und Tarif wurden geprüft. Der Music-API-Zugriff wird bei der Generierung bestätigt.",
     "ElevenLabs Connection Test Failed": "ElevenLabs-Kontoprüfung fehlgeschlagen: {error}",
     "ElevenLabs Paid Plan Required": "Der API-Schlüssel ist gültig, aber die ElevenLabs Music API erfordert ein kostenpflichtiges Abo. Aktualisieren Sie das Konto, bevor Sie Musik erzeugen.",
-    "ElevenLabs BGM Fallback Warning": "Video {index} wurde ohne ElevenLabs-Hintergrundmusik erstellt, weil die Musikanfrage fehlgeschlagen ist.",
+    "ElevenLabs BGM Fallback Warning": "Die ElevenLabs-Hintergrundmusik für Video {index} ist fehlgeschlagen; die Ausweichkette wurde fortgesetzt.",
     "Custom Background Music File": "Oder Pfad zur eigenen Musik eingeben",
     "Upload Background Music": "Hintergrundmusik hochladen",
     "Upload Background Music Help": "Laden Sie eine MP3-, M4A-, AAC-, WAV-, FLAC-, OGG-, OPUS- oder WMA-Datei bis 30 MB hoch. Sie wird beim Start der Videoerstellung dauerhaft gespeichert.",
@@ -785,6 +785,18 @@
     "Theme Motion": "Logo-Animation",
     "Theme Panel Title": "Marken-Theme · Shutter C",
     "Theme Radius": "Eckenradius",
-    "Theme Reset": "Theme zurücksetzen"
+    "Theme Reset": "Theme zurücksetzen",
+    "Capability Group Music": "Musik",
+    "Music Source Unset": "Nicht festgelegt (nur die Auswahl der Aufgabe)",
+    "Music Primary Source Help": "Die bevorzugte Musikquelle wirkt nur dann an der Ausweichreihenfolge mit, wenn die Aufgabe einen dienstbasierten Musikanbieter auswählt (Sonilo / ElevenLabs / integrierte Offline-Musik); sie ändert niemals die Hintergrundmusik-Auswahl auf der Erstellungsseite.",
+    "Music Chain Help": "Zuerst kommt die von der Aufgabe gewählte Musikquelle, dann die bevorzugte Quelle und die Ausweichquellen in Reihenfolge; ist die gesamte Kette nicht verfügbar, schlägt die Aufgabe in der Vorprüfung fehl und meldet, was fehlt.",
+    "Music Score Spec Hint": "Die integrierte Offline-Musik benötigt eine Partiturspezifikation, keinen Prompt: solange die Erstellungsseite keine bereitstellt, gilt die Quelle als nicht verfügbar und die Aufgabe weicht auf die nächste Quelle aus.",
+    "Score Synth BGM Fallback Warning": "Die integrierte Offline-Musik für Video {index} ist fehlgeschlagen; die Ausweichkette wurde fortgesetzt.",
+    "Music Source Switched Warning": "Die Hintergrundmusik für Video {index} wurde von {primary} auf {source} umgestellt.",
+    "Music All Sources Failed Warning": "Alle Hintergrundmusikquellen für Video {index} sind fehlgeschlagen; das Video wurde ohne Hintergrundmusik erstellt.",
+    "Music Mix Failed Warning": "Für Video {index} wurde Hintergrundmusik erzeugt, aber die abschließende Mischung ist fehlgeschlagen; das Video enthält keine Hintergrundmusik.",
+    "platform_label.score_synth": "Integrierte Offline-Musik (music-skill)",
+    "platform_label.sonilo": "Sonilo",
+    "platform_label.elevenlabs": "ElevenLabs"
   }
 }
