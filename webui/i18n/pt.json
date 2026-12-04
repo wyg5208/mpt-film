@@ -797,6 +797,18 @@
     "Music Mix Failed Warning": "A música de fundo foi gerada para o vídeo {index}, mas a mixagem final falhou; o vídeo não tem música de fundo.",
     "platform_label.score_synth": "Música offline integrada (music-skill)",
     "platform_label.sonilo": "Sonilo",
-    "platform_label.elevenlabs": "ElevenLabs"
+    "platform_label.elevenlabs": "ElevenLabs",
+    "Built-in Offline Score Option": "Música offline integrada",
+    "Score Spec Brief": "O que a música deve fazer?",
+    "Score Spec Brief Help": "Descreva o clima, os instrumentos e o ritmo, até 2000 caracteres. O modelo escreve uma especificação JSON editável que você pode continuar ajustando abaixo.",
+    "Score Spec Generate": "Gerar especificação musical com IA",
+    "Score Spec Generating": "O modelo está escrevendo a especificação musical…",
+    "Score Spec Generate Failed": "Falha ao gerar a especificação musical: {error}",
+    "Score Spec Editor": "Especificação musical (JSON)",
+    "Score Spec Editor Help": "JSON editável. É validado antes da geração e o número de compassos é reescrito conforme a duração real do vídeo na renderização. O aplicativo não ouve por você: ouça antes de publicar.",
+    "Score Spec Valid": "Especificação válida: {bars} compassos, {tracks} vozes, {notes} notas, cerca de {seconds} s.",
+    "Score Spec Invalid": "Especificação musical inválida: {error}",
+    "Score Spec Required": "A música offline integrada precisa de uma especificação musical.",
+    "Score Synth BGM Fitted Warning": "Vídeo {index}: a música offline integrada foi reescrita para {bars} compassos (cerca de {seconds} s) para corresponder à duração real do vídeo."
   }
 }

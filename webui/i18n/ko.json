@@ -797,6 +797,18 @@
     "Music Mix Failed Warning": "영상 {index}의 배경 음악은 생성되었지만 최종 믹싱에 실패하여 영상에 배경 음악이 없습니다.",
     "platform_label.score_synth": "내장 오프라인 음악(music-skill)",
     "platform_label.sonilo": "Sonilo",
-    "platform_label.elevenlabs": "ElevenLabs"
+    "platform_label.elevenlabs": "ElevenLabs",
+    "Built-in Offline Score Option": "내장 오프라인 음악",
+    "Score Spec Brief": "이 음악은 무엇을 해야 하나요?",
+    "Score Spec Brief Help": "분위기, 악기, 속도를 2000자 이내로 설명하세요. 모델이 편집 가능한 JSON 스펙을 작성하며 아래에서 계속 수정할 수 있습니다.",
+    "Score Spec Generate": "AI로 악보 스펙 생성",
+    "Score Spec Generating": "모델이 악보 스펙을 작성하는 중…",
+    "Score Spec Generate Failed": "악보 스펙 생성 실패: {error}",
+    "Score Spec Editor": "악보 스펙(JSON)",
+    "Score Spec Editor Help": "편집 가능한 JSON입니다. 생성 전에 검증되며, 렌더링 시 마디 수가 실제 영상 길이에 맞게 다시 조정됩니다. 앱이 대신 들어주지 않으니 게시 전에 직접 들어보세요.",
+    "Score Spec Valid": "유효한 스펙: {bars}마디, 성부 {tracks}개, 음표 {notes}개, 약 {seconds}초.",
+    "Score Spec Invalid": "잘못된 악보 스펙: {error}",
+    "Score Spec Required": "내장 오프라인 음악에는 악보 스펙이 필요합니다.",
+    "Score Synth BGM Fitted Warning": "영상 {index}: 내장 오프라인 음악이 실제 영상 길이에 맞게 {bars}마디(약 {seconds}초)로 조정되었습니다."
   }
 }

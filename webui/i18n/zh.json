@@ -1318,6 +1318,18 @@
     "Material Reference Action": "引用到任务",
     "Material Reference To": "引用文件到任务：",
     "Material Reference Confirm": "确认引用",
-    "Material Reference Done": "已复制到所选任务的文件空间。"
+    "Material Reference Done": "已复制到所选任务的文件空间。",
+    "Built-in Offline Score Option": "内置离线配乐",
+    "Score Spec Brief": "这段配乐要做什么？",
+    "Score Spec Brief Help": "描述配乐的情绪、乐器与节奏，最多 2000 个字符。大模型会写出一份可继续编辑的 JSON 规格，你可以在下方继续修改。",
+    "Score Spec Generate": "用大模型生成乐谱规格",
+    "Score Spec Generating": "大模型正在写乐谱规格…",
+    "Score Spec Generate Failed": "生成乐谱规格失败：{error}",
+    "Score Spec Editor": "乐谱规格（JSON）",
+    "Score Spec Editor Help": "可编辑的 JSON。提交前会先校验，渲染时按视频实际时长改写小节数。应用不会代你试听：发布前请先听一遍。",
+    "Score Spec Valid": "规格合法：{bars} 小节、{tracks} 个声部、{notes} 个音符，约 {seconds} 秒。",
+    "Score Spec Invalid": "乐谱规格不合法：{error}",
+    "Score Spec Required": "内置离线配乐需要一份乐谱规格。",
+    "Score Synth BGM Fitted Warning": "视频 {index}：内置离线配乐已按实际时长改写为 {bars} 小节（约 {seconds} 秒）。"
   }
 }

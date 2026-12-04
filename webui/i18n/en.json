@@ -1264,6 +1264,18 @@
     "Material Reference Action": "Reference to task",
     "Material Reference To": "Reference file to task:",
     "Material Reference Confirm": "Confirm reference",
-    "Material Reference Done": "Copied into the selected task's file space."
+    "Material Reference Done": "Copied into the selected task's file space.",
+    "Built-in Offline Score Option": "Built-in Offline Score",
+    "Score Spec Brief": "What should the score do?",
+    "Score Spec Brief Help": "Describe the mood, instruments and pacing, up to 2000 characters. The model writes an editable JSON spec that you can keep editing below.",
+    "Score Spec Generate": "Generate score spec with AI",
+    "Score Spec Generating": "The model is writing the score spec…",
+    "Score Spec Generate Failed": "Failed to generate the score spec: {error}",
+    "Score Spec Editor": "Score spec (JSON)",
+    "Score Spec Editor Help": "Editable JSON. It is validated before generation, and the bar count is rewritten to the real video length at render time. The app never listens on your behalf: listen to the result before publishing.",
+    "Score Spec Valid": "Valid spec: {bars} bars, {tracks} voices, {notes} notes, about {seconds} s.",
+    "Score Spec Invalid": "Invalid score spec: {error}",
+    "Score Spec Required": "The built-in offline score needs a score spec.",
+    "Score Synth BGM Fitted Warning": "Video {index}: the built-in offline score was rewritten to {bars} bars (about {seconds} s) to match the real video length."
   }
 }

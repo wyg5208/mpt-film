@@ -569,6 +569,16 @@ Batch manifests:
         ),
     )
     audio_group.add_argument(
+        "--score-spec",
+        default=None,
+        metavar="SPEC",
+        help=(
+            "score spec for the built-in offline renderer (--bgm-type score_synth): "
+            "a JSON file path or inline JSON text; validated before generation and "
+            "rewritten to the real video length at render time"
+        ),
+    )
+    audio_group.add_argument(
         "--bgm-file",
         default=None,
         metavar="PATH",
@@ -838,6 +848,14 @@ Batch manifests:
             "--video-music-prompt requires --bgm-type " + " or ".join(_CLI_MUSIC_BGM_TYPES)
         )
 
+    # 乐谱规格只属于内置离线渲染链：缺 --bgm-type 时推断为 score_synth，
+    # 显式选了别的来源又传规格则直接报错，避免规格被静默丢弃。
+    if args.score_spec:
+        if args.bgm_type in (None, "score_synth"):
+            args.bgm_type = "score_synth"
+        elif not args.batch_file:
+            parser.error("--score-spec can only be combined with --bgm-type score_synth")
+
     if (
         not args.batch_file
         and args.custom_position is not None
@@ -990,6 +1008,7 @@ def build_video_params(args: argparse.Namespace) -> VideoParams:
         "bgm_volume",
         "sonilo_bgm_prompt",
         "video_music_prompt",
+        "score_spec",
         "font_name",
         "subtitle_position",
         "subtitle_display_mode",
@@ -1362,6 +1381,8 @@ def _validate_batch_task_params(
         raise ValueError(
             "video_music_prompt requires bgm_type=sonilo or elevenlabs"
         )
+    if params.score_spec and params.bgm_type != "score_synth":
+        raise ValueError("score_spec requires bgm_type=score_synth")
 
 
 def _build_batch_tasks(args: argparse.Namespace) -> list[VideoParams]:

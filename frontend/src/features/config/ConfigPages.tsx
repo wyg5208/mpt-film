@@ -700,14 +700,14 @@ function VoiceoverTab() {
 // 内置离线配乐：不填 Key，只看运行时资产是否下载到位（/score-synth/status）。
 // ---------------------------------------------------------------------------
 
-type ScoreSynthAsset = {
+export type ScoreSynthAsset = {
   key: string;
   title?: string;
   present?: boolean;
   reason?: string;
 };
 
-type ScoreSynthStatus = {
+export type ScoreSynthStatus = {
   state: string;
   ready: boolean;
   hash_verified: boolean;

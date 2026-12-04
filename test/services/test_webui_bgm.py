@@ -33,6 +33,23 @@ def _valid_wav_bytes() -> bytes:
     return output.getvalue()
 
 
+def _tiny_score_spec() -> dict:
+    """1 小节、120 BPM、无尾音的最小合法规格（音乐 2 秒）。"""
+    return {
+        "title": "Tiny",
+        "bars": 1,
+        "tempo": 120,
+        "tail_seconds": 0,
+        "tracks": [
+            {
+                "id": "lead",
+                "role": "melody",
+                "notes": [{"bar": 1, "beat": 1, "pitch": 60, "beats": 1.0}],
+            }
+        ],
+    }
+
+
 class TestWebuiBackgroundMusic(unittest.TestCase):
     @staticmethod
     def _translation(locale, key):
@@ -102,6 +119,17 @@ class TestWebuiBackgroundMusic(unittest.TestCase):
         source_select = self._widget_by_key(app.selectbox, "bgm_type_select")
         source_select.set_value("preset").run()
         return app
+
+    def _open_score_spec_panel(self, locale):
+        app = AppTest.from_file(str(WEBUI_MAIN), default_timeout=30)
+        app.session_state["ui_language"] = locale
+        app.run()
+        source_select = self._widget_by_key(app.selectbox, "bgm_type_select")
+        source_select.set_value("score_synth").run()
+        return app
+
+    def _score_spec_editor(self, app):
+        return self._widget_by_key(app.text_area, "score_spec_editor_input")
 
     def _uploader(self, app):
         return self._widget_by_key(app.file_uploader, "custom_bgm_uploader")
@@ -625,6 +653,91 @@ class TestWebuiBackgroundMusic(unittest.TestCase):
             self._volume_select(app).set_value(0.0).run()
 
         self.assertNotIn(required_warning, [item.value for item in app.warning])
+        self.assertEqual([str(item.value) for item in app.exception], [])
+
+    def test_score_spec_panel_warns_until_a_spec_is_provided(self):
+        """选了内置离线配乐但没给规格时，必须明确要求规格，而不是静默生成无配乐视频。"""
+        for locale in TEST_LOCALES:
+            with self.subTest(locale=locale):
+                app = self._open_score_spec_panel(locale)
+
+                self.assertIn(
+                    self._translation(locale, "Score Spec Required"),
+                    [item.value for item in app.warning],
+                )
+                self.assertEqual([str(item.value) for item in app.exception], [])
+
+    def test_invalid_score_spec_names_the_offending_field(self):
+        """不合法规格必须当场指出字段路径，与任务预检的口径一致。"""
+        for locale in TEST_LOCALES:
+            with self.subTest(locale=locale):
+                app = self._open_score_spec_panel(locale)
+                self._score_spec_editor(app).set_value(
+                    json.dumps({"title": "Tiny", "bars": 1})
+                ).run()
+
+                errors = [item.value for item in app.error]
+                self.assertEqual(len(errors), 1)
+                self.assertIn("spec.tracks", errors[0])
+                self.assertEqual([str(item.value) for item in app.exception], [])
+
+    def test_valid_score_spec_reports_its_shape(self):
+        """合法规格回显小节/声部/音符与估算时长，且恒需人工试听。"""
+        for locale in TEST_LOCALES:
+            with self.subTest(locale=locale):
+                app = self._open_score_spec_panel(locale)
+                self._score_spec_editor(app).set_value(
+                    json.dumps(_tiny_score_spec())
+                ).run()
+
+                self.assertEqual([item.value for item in app.error], [])
+                expected = self._translation(locale, "Score Spec Valid").format(
+                    bars=1, tracks=1, notes=1, seconds=2.0
+                )
+                self.assertIn(expected, [item.value for item in app.success])
+                self.assertIn(
+                    self._translation(
+                        locale, "Built-in Offline Score Audition Note"
+                    ),
+                    [item.value for item in app.caption],
+                )
+                self.assertEqual([str(item.value) for item in app.exception], [])
+
+    def test_generated_score_spec_lands_in_the_editor(self):
+        """大模型写出的原始规格必须回填到可编辑文本框，而不是只给一次性结果。"""
+        spec = _tiny_score_spec()
+        with patch(
+            "app.services.llm.generate_score_spec", return_value=spec
+        ) as generate:
+            app = self._open_score_spec_panel("en")
+            self._widget_by_key(app.text_area, "score_spec_brief_input").set_value(
+                "轻快的开场"
+            ).run()
+            self._widget_by_key(app.button, "score_spec_generate_button").click().run()
+
+        generate.assert_called_once_with("轻快的开场")
+        self.assertEqual(json.loads(self._score_spec_editor(app).value), spec)
+        self.assertEqual([str(item.value) for item in app.exception], [])
+
+    def test_score_spec_generation_failure_is_shown_without_a_fake_spec(self):
+        """生成失败时如实报错，绝不能往编辑器里塞一份替身规格。"""
+        with patch(
+            "app.services.llm.generate_score_spec",
+            side_effect=ValueError("brief is too long, max 2000 characters"),
+        ):
+            app = self._open_score_spec_panel("en")
+            self._widget_by_key(app.text_area, "score_spec_brief_input").set_value(
+                "轻快的开场"
+            ).run()
+            self._widget_by_key(app.button, "score_spec_generate_button").click().run()
+
+        self.assertEqual(self._score_spec_editor(app).value, "")
+        self.assertIn(
+            self._translation("en", "Score Spec Generate Failed").format(
+                error="brief is too long, max 2000 characters"
+            ),
+            [item.value for item in app.error],
+        )
         self.assertEqual([str(item.value) for item in app.exception], [])
 
 

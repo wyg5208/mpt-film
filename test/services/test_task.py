@@ -17,6 +17,24 @@ from app.services.state import MemoryState, RedisState
 from app.utils import utils
 
 resources_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "resources")
+
+
+def _tiny_score_spec() -> dict:
+    """1 小节、120 BPM、无尾音的最小合法规格（音乐 2 秒）。"""
+    return {
+        "title": "Tiny",
+        "bars": 1,
+        "tempo": 120,
+        "tail_seconds": 0,
+        "tracks": [
+            {
+                "id": "lead",
+                "role": "melody",
+                "notes": [{"bar": 1, "beat": 1, "pitch": 60, "beats": 1.0}],
+            }
+        ],
+    }
+
 RUN_INTEGRATION_TESTS = os.environ.get("CHANGOFILM_RUN_INTEGRATION_TESTS", "").lower() in {
     "1",
     "true",
@@ -539,6 +557,109 @@ class TestTaskService(unittest.TestCase):
             ],
         )
         self.assertEqual(generate_video.call_args.kwargs["bgm_file_override"], "")
+
+    def test_generate_final_videos_reports_the_score_fit(self):
+        """按视频时长改写过小节数时，任务警告必须如实告诉用户。"""
+        from app.services.score_synth import fit as score_fit
+
+        params = VideoParams(
+            video_subject="test", bgm_type="score_synth", score_spec=_tiny_score_spec()
+        )
+
+        def fake_generate_bgm(**kwargs):
+            _, report = score_fit.fit_spec_to_duration(
+                kwargs["spec"], kwargs["video_duration"]
+            )
+            kwargs["on_fit"](report)
+            return kwargs["output_path"]
+
+        with (
+            patch.object(tm.video, "combine_videos"),
+            patch.object(
+                tm.source_failover,
+                "music_source_candidates",
+                return_value=("score_synth",),
+            ),
+            patch.object(tm.video, "generate_video"),
+            patch.object(tm.sm.state, "update_task"),
+            patch.object(tm.score_synth_bgm, "generate_bgm", side_effect=fake_generate_bgm),
+        ):
+            _, _, warnings = tm.generate_final_videos(
+                task_id="score-fit",
+                params=params,
+                downloaded_videos=["material.mp4"],
+                audio_file="audio.mp3",
+                subtitle_path="",
+                audio_duration=60,
+            )
+
+        self.assertEqual(len(warnings), 1)
+        warning = warnings[0]
+        self.assertEqual(warning["code"], "score_synth_bgm_fitted")
+        self.assertEqual(warning["action"], "extended")
+        self.assertEqual(warning["original_bars"], 1)
+        self.assertGreater(warning["fitted_bars"], 1)
+        self.assertTrue(warning["facts"])
+
+    def test_generate_final_videos_stays_quiet_when_the_score_already_covers(self):
+        """原曲已经覆盖视频时长时不改写，也就不该打扰用户。"""
+        from app.services.score_synth import fit as score_fit
+
+        params = VideoParams(
+            video_subject="test", bgm_type="score_synth", score_spec=_tiny_score_spec()
+        )
+
+        def fake_generate_bgm(**kwargs):
+            _, report = score_fit.fit_spec_to_duration(
+                kwargs["spec"], kwargs["video_duration"]
+            )
+            kwargs["on_fit"](report)
+            return kwargs["output_path"]
+
+        with (
+            patch.object(tm.video, "combine_videos"),
+            patch.object(
+                tm.source_failover,
+                "music_source_candidates",
+                return_value=("score_synth",),
+            ),
+            patch.object(tm.video, "generate_video"),
+            patch.object(tm.sm.state, "update_task"),
+            patch.object(tm.score_synth_bgm, "generate_bgm", side_effect=fake_generate_bgm),
+        ):
+            _, _, warnings = tm.generate_final_videos(
+                task_id="score-covered",
+                params=params,
+                downloaded_videos=["material.mp4"],
+                audio_file="audio.mp3",
+                subtitle_path="",
+                audio_duration=2,
+            )
+
+        self.assertEqual(warnings, [])
+
+    def test_start_rejects_invalid_score_spec_before_costly_pipeline_steps(self):
+        """规格不合法必须在昂贵步骤前失败，并指出出错字段路径。"""
+        params = VideoParams(
+            video_subject="test",
+            bgm_type="score_synth",
+            score_spec={"title": "x", "bars": 4},
+        )
+        state = MemoryState()
+        with (
+            patch.object(tm.score_synth_status, "probe", return_value={"ready": True}),
+            patch.object(tm, "generate_script") as generate_script,
+            patch.object(tm, "generate_audio") as generate_audio,
+            patch.object(tm, "get_video_materials") as get_materials,
+            patch.object(tm.sm, "state", state),
+        ):
+            result = tm.start("score-invalid-spec", params)
+
+        generate_script.assert_not_called()
+        generate_audio.assert_not_called()
+        get_materials.assert_not_called()
+        self.assertEqual(result["failed_stage"], "preflight")
+        self.assertIn("spec.tracks", result["error"])
 
     def test_start_rejects_missing_score_spec_before_costly_pipeline_steps(self):
         """资产已到位但任务没带乐谱规格时，必须在昂贵步骤前说清楚。"""

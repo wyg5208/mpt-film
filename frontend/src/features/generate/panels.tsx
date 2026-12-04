@@ -3,12 +3,14 @@
 // panels mirror webui/Main.py `_render_script_settings` / `_render_image_settings`
 // / `_render_video_settings` / `_render_audio_settings` / `_render_subtitle_settings`
 // so both routes assemble one VideoParams (quick uses script, pro uses the plan).
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../../api/client";
 import { useI18n } from "../../i18n";
 import { navigate } from "../../app/router";
 import { useParams, assembleVideoParams, type MaterialRef } from "../../stores/params";
 import { setCurrentTask } from "../../app/currentTask";
+import { Expander } from "../../components/ui";
+import type { ScoreSynthStatus } from "../config/ConfigPages";
 import {
   BGM_TYPES,
   BGM_VOLUMES,
@@ -474,6 +476,154 @@ export function VideoPanel() {
   );
 }
 
+// ---------------- Built-in offline score spec (score_synth) ----------------
+type ScoreSpecGenerated = {
+  spec: unknown;
+  music_seconds: number;
+  tail_seconds: number;
+  audition_required: boolean;
+};
+
+type ScoreSpecValidation = {
+  ok: boolean;
+  error?: string;
+  bars?: number;
+  tracks?: number;
+  notes?: number;
+  music_seconds?: number;
+  tail_seconds?: number;
+};
+
+// 与 Streamlit `_render_score_spec_settings` 同源：资产没到位就如实告诉用户并给出
+// 下载指引（不代下载）；大模型只负责写一份可继续编辑的规格，校验只回答"合不合法、
+// 有多长"，任何一项都不代用户试听。
+function ScoreSpecFields() {
+  const { t } = useI18n();
+  const params = useParams();
+  const set = params.set;
+  const [brief, setBrief] = useState("");
+  const [generating, setGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState("");
+  const [validation, setValidation] = useState<ScoreSpecValidation | null>(null);
+  const specText = params.score_spec ?? "";
+
+  // 与设置页共用同一个查询缓存：轻量探测，不哈希音色库、不起子进程。
+  const status = useQuery({
+    queryKey: ["score-synth", "status"],
+    queryFn: () => api.get<ScoreSynthStatus>("/score-synth/status"),
+  });
+
+  // 编辑器内容变化后做一次防抖校验，避免每敲一个字符都打一次接口。
+  useEffect(() => {
+    if (!specText.trim()) {
+      setValidation(null);
+      return;
+    }
+    const timer = window.setTimeout(async () => {
+      try {
+        setValidation(
+          await api.post<ScoreSpecValidation>("/score-synth/spec/validate", {
+            spec: specText,
+          })
+        );
+      } catch (err) {
+        setValidation({
+          ok: false,
+          error: err instanceof ApiError ? err.message : String(err),
+        });
+      }
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [specText]);
+
+  async function generate() {
+    if (!brief.trim()) return;
+    setGenerating(true);
+    setGenerateError("");
+    try {
+      const res = await api.post<ScoreSpecGenerated>("/score-synth/spec", {
+        brief: brief.trim(),
+      });
+      set({ score_spec: JSON.stringify(res.spec, null, 2) });
+    } catch (err) {
+      setGenerateError(err instanceof ApiError ? err.message : String(err));
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  const data = status.data;
+  return (
+    <div className="subgroup">
+      {status.isError && (
+        <p className="muted">{t("Built-in Offline Score Probe Failed")}</p>
+      )}
+      {data && !data.ready && (
+        <>
+          <p className="warning">
+            {t("Built-in Offline Score Asset Missing")}
+            {data.summary ? ` — ${data.summary}` : ""}
+          </p>
+          {data.guidance && (
+            <Expander title={t("Built-in Offline Score Download Guide")}>
+              <pre>{data.guidance}</pre>
+            </Expander>
+          )}
+        </>
+      )}
+
+      <Field label="Score Spec Brief" help="Score Spec Brief Help">
+        <textarea
+          rows={3}
+          maxLength={2000}
+          value={brief}
+          onChange={(e) => setBrief(e.target.value)}
+        />
+      </Field>
+      <button
+        className="btn"
+        onClick={generate}
+        disabled={generating || !brief.trim()}
+      >
+        {generating ? t("Score Spec Generating") : t("Score Spec Generate")}
+      </button>
+      {generateError && (
+        <div className="error">
+          {t("Score Spec Generate Failed", { error: generateError })}
+        </div>
+      )}
+
+      <Field label="Score Spec Editor" help="Score Spec Editor Help">
+        <textarea
+          rows={12}
+          value={specText}
+          onChange={(e) => set({ score_spec: e.target.value || null })}
+        />
+      </Field>
+      {!specText.trim() && <p className="warning">{t("Score Spec Required")}</p>}
+      {validation && !validation.ok && (
+        <div className="error">
+          {t("Score Spec Invalid", { error: validation.error ?? "" })}
+        </div>
+      )}
+      {validation?.ok && (
+        <p className="success">
+          {t("Score Spec Valid", {
+            bars: validation.bars ?? 0,
+            tracks: validation.tracks ?? 0,
+            notes: validation.notes ?? 0,
+            seconds:
+              Math.round(
+                ((validation.music_seconds ?? 0) + (validation.tail_seconds ?? 0)) * 10
+              ) / 10,
+          })}
+        </p>
+      )}
+      <p className="muted">{t("Built-in Offline Score Audition Note")}</p>
+    </div>
+  );
+}
+
 // ---------------- Audio panel (both routes) ----------------
 export function AudioPanel() {
   const { t } = useI18n();
@@ -621,6 +771,7 @@ export function AudioPanel() {
           />
         </Field>
       )}
+      {params.bgm_type === "score_synth" && <ScoreSpecFields />}
 
       {error && <div className="error">{error}</div>}
     </Panel>

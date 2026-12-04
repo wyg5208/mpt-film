@@ -582,3 +582,30 @@ def load_spec(path: str | Path) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ScoreSpecError(f"{target} 的顶层必须是 JSON 对象")
     return data
+
+
+def coerce_spec(value: Any) -> dict[str, Any]:
+    """把调用方给的东西变成一份 spec dict：JSON 对象、JSON 文本或 JSON 文件路径。
+
+    创作面板贴的是 JSON 文本，CLI 与 API 可能传文件路径，两者都要能接；本函数只做
+    取值，不做校验（校验仍由 :func:`normalize_spec` 负责）。
+    """
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, (str, Path)):
+        text = str(value)
+        if not text.strip():
+            raise ScoreSpecError("乐谱规格不能为空")
+        if isinstance(value, Path) or not text.lstrip().startswith("{"):
+            # JSON 对象的顶层一定是 "{"，所以不以它开头的只可能是文件路径。
+            return load_spec(value)
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError as exc:
+            raise ScoreSpecError(f"乐谱规格不是合法 JSON：{exc}") from exc
+        if not isinstance(data, dict):
+            raise ScoreSpecError("乐谱规格的顶层必须是 JSON 对象")
+        return data
+    raise ScoreSpecError(
+        f"乐谱规格必须是 JSON 对象、JSON 文本或文件路径，实际是 {type(value).__name__}"
+    )

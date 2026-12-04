@@ -708,5 +708,37 @@ class TestIntegration(unittest.TestCase):
         self.assertTrue(result.preview_mp3.is_file())
 
 
+class TestCoerceSpec(unittest.TestCase):
+    def test_dict_passes_through(self):
+        data = _minimal_spec()
+        self.assertIs(spec.coerce_spec(data), data)
+
+    def test_json_text_is_parsed(self):
+        """创作面板贴的是 JSON 文本，不能当成文件路径去读。"""
+        data = _minimal_spec()
+        self.assertEqual(spec.coerce_spec(json.dumps(data)), data)
+
+    def test_file_path_is_loaded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "spec.json"
+            target.write_text(json.dumps(_minimal_spec()), encoding="utf-8")
+            self.assertEqual(spec.coerce_spec(str(target))["title"], "Tiny")
+            self.assertEqual(spec.coerce_spec(target)["title"], "Tiny")
+
+    def test_unusable_values_are_rejected(self):
+        for value in ("", "   ", 123, None, ["a"]):
+            with self.subTest(value=value):
+                with self.assertRaises(spec.ScoreSpecError):
+                    spec.coerce_spec(value)
+
+    def test_broken_json_text_is_rejected(self):
+        with self.assertRaises(spec.ScoreSpecError):
+            spec.coerce_spec('{"title": ')
+
+    def test_unreadable_path_is_rejected(self):
+        with self.assertRaises(spec.ScoreSpecError):
+            spec.coerce_spec("/no/such/spec.json")
+
+
 if __name__ == "__main__":
     unittest.main()

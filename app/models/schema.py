@@ -145,6 +145,10 @@ class VideoParams(BaseModel):
     # Sonilo 专用字段以兼容旧任务记录和现有 CLI 参数。
     video_music_prompt: str = Field(default="", max_length=2000)
     sonilo_bgm_prompt: str = Field(default="", max_length=2000)
+    # 内置离线配乐（score_synth）的乐谱规格：JSON 对象、JSON 文本或 JSON 文件路径。
+    # 任务预检会用 normalize_spec 校验，不合法时在昂贵步骤前失败并指出字段路径；
+    # 生成时按视频实际时长改写小节数，改写结论通过任务警告告诉用户。
+    score_spec: Optional[Union[dict[str, Any], str]] = None
 
     subtitle_enabled: Optional[bool] = True
     subtitle_position: Optional[str] = config.ui.get(

@@ -797,6 +797,18 @@
     "Music Mix Failed Warning": "S'ha generat la música de fons per al vídeo {index}, però la mescla final ha fallat; el vídeo no té música de fons.",
     "platform_label.score_synth": "Música fora de línia integrada (music-skill)",
     "platform_label.sonilo": "Sonilo",
-    "platform_label.elevenlabs": "ElevenLabs"
+    "platform_label.elevenlabs": "ElevenLabs",
+    "Built-in Offline Score Option": "Música fora de línia integrada",
+    "Score Spec Brief": "Què ha de fer la música?",
+    "Score Spec Brief Help": "Descriu l'ambient, els instruments i el ritme, fins a 2000 caràcters. El model escriu una especificació JSON editable que pots continuar modificant a sota.",
+    "Score Spec Generate": "Genera l'especificació musical amb IA",
+    "Score Spec Generating": "El model està escrivint l'especificació musical…",
+    "Score Spec Generate Failed": "No s'ha pogut generar l'especificació musical: {error}",
+    "Score Spec Editor": "Especificació musical (JSON)",
+    "Score Spec Editor Help": "JSON editable. Es valida abans de generar i el nombre de compassos es reescriu segons la durada real del vídeo en renderitzar. L'aplicació no escolta per tu: escolta-ho abans de publicar.",
+    "Score Spec Valid": "Especificació vàlida: {bars} compassos, {tracks} veus, {notes} notes, uns {seconds} s.",
+    "Score Spec Invalid": "Especificació musical no vàlida: {error}",
+    "Score Spec Required": "La música fora de línia integrada necessita una especificació musical.",
+    "Score Synth BGM Fitted Warning": "Vídeo {index}: la música fora de línia integrada s'ha reescrit a {bars} compassos (uns {seconds} s) per ajustar-se a la durada real del vídeo."
   }
 }

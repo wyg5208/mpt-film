@@ -42,6 +42,9 @@ export interface ParamsState {
   bgm_volume: number;
   video_music_prompt: string;
   sonilo_bgm_prompt: string;
+  // 内置离线配乐（score_synth）的乐谱规格：编辑器里的 JSON 文本；null 表示未提供，
+  // 由组装器丢弃，让后端按"该来源本次不可用"处理，绝不拿示例规格冒充用户的选择。
+  score_spec: string | null;
   subtitle_enabled: boolean;
   subtitle_position: string;
   subtitle_display_mode: string;
@@ -91,6 +94,7 @@ export const initial: Omit<ParamsState, "set" | "reset"> = {
   bgm_volume: 0.2,
   video_music_prompt: "",
   sonilo_bgm_prompt: "",
+  score_spec: null,
   subtitle_enabled: true,
   subtitle_position: "bottom",
   subtitle_display_mode: "sentence",

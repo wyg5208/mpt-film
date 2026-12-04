@@ -1791,6 +1791,138 @@ def generate_social_metadata(
     return _fallback_social_metadata(video_subject, video_script, platform)
 
 
+# ---------------------------
+# ----- SCORE SPEC GENERATION (内置离线配乐的乐谱规格) -----
+# ---------------------------
+
+MAX_SCORE_SPEC_BRIEF_LENGTH = 2000
+MAX_SCORE_SPEC_STYLE_LENGTH = 500
+
+
+def _limit_score_text(value: str, limit: int, name: str) -> str:
+    text = str(value or "").strip()
+    if len(text) > limit:
+        raise ValueError(f"{name} is too long, max {limit} characters")
+    return text
+
+
+def build_score_spec_prompt(
+    brief: str,
+    target_seconds: float | None = None,
+    style: str = "",
+) -> str:
+    """构造内置离线配乐的乐谱规格 prompt。
+
+    规格是纯数据（JSON），由 :mod:`app.services.score_synth.spec` 按白名单校验；这里
+    只告诉模型字段与硬约束，不让它自由发挥结构。运行时能力事实照常注入：资产没到位
+    时模型不能把内置配乐说成可用。
+    """
+    brief = _limit_score_text(brief, MAX_SCORE_SPEC_BRIEF_LENGTH, "brief")
+    style = _limit_score_text(style, MAX_SCORE_SPEC_STYLE_LENGTH, "style")
+    if target_seconds and float(target_seconds) > 0:
+        length_rule = (
+            f"- target length: about {float(target_seconds):.1f} seconds of music; "
+            "bars * beats_per_bar * 60 / bpm must reach it (aim slightly longer, never shorter)\n"
+        )
+    else:
+        length_rule = "- no fixed length: 8 to 32 bars is a reasonable cue\n"
+
+    return f"""
+# Role: Film Cue Composer writing a JSON score spec for a deterministic offline renderer
+
+## Runtime facts (never assume otherwise)
+{_music_capability_context()}
+
+## Task
+Write ONE JSON object that a local renderer turns into background music. The application
+rewrites the bar count to the real video length at render time, so a musical, well-formed
+cue matters more than an exact length.
+
+## Brief from the user
+{brief}
+
+## Style hints
+{style or "(none)"}
+
+## Hard rules (the renderer rejects anything else)
+- output the JSON object only: no prose, no markdown fence
+- allowed top-level keys: title, bars, tempo, meter, meters, tail_seconds, sections,
+  harmony, tracks, brief, plan, style, decisions, expression
+- "bars": integer 1..4096; "tempo": a BPM number or [[beat, bpm], ...] (beats count from 0)
+- "meter": [beats, unit] such as [4, 4]; "meters": [[bar, [beats, unit]], ...], at most 64 entries
+- "sections": [{{"id", "bars", "intent"}}]; the bars of all sections must add up to "bars"
+- "harmony": [{{"bar", "beat", "symbol"}}]; bar and beat count from 1 and stay inside the piece
+- "tracks": at least one voice, each with "id" (lowercase letters, digits and underscores,
+  at most 48 characters), "role" (one of melody, countermelody, accent, harmony, rhythm,
+  texture, bass, drums, effect) and "notes" (at least one note)
+- a note is exactly one of: "pitch" (MIDI 0-127 or a name like "C4"), "pitches",
+  "string" plus "fret", or "frets"; plus "bar", "beat", "beats" and optional "velocity",
+  "gate", "timing_ms", "id" (only together with "pitch")
+- never claim the piece was auditioned or heard: numeric checks may pass, the user must listen
+
+## Length
+{length_rule}
+"""
+
+
+def generate_score_spec(
+    brief: str,
+    target_seconds: float | None = None,
+    style: str = "",
+    app_config=None,
+) -> dict:
+    """让大模型写一份内置离线配乐的乐谱规格。
+
+    返回**原始**规格 dict（不是规范化结果：规范化会给音符补 ``kind`` 字段，那份结果
+    不能再喂回校验）。每次尝试都用 :func:`normalize_spec` 校验，不合法就把错误反馈给
+    模型重试；重试用完仍不合法时抛 :class:`ScoreSpecError`，由调用方如实告诉用户
+    “模型没写出合法规格”，绝不拿内置示例规格冒充用户的选择。
+    """
+    from app.services.score_synth.spec import ScoreSpecError, coerce_spec, normalize_spec
+
+    prompt = build_score_spec_prompt(brief, target_seconds=target_seconds, style=style)
+    logger.info(
+        f"generating score spec: brief_length={len(brief or '')}, "
+        f"target_seconds={target_seconds}"
+    )
+
+    feedback = ""
+    last_error: Exception | None = None
+    for i in range(_max_retries):
+        try:
+            response = _generate_response(
+                prompt=prompt + feedback, app_config=app_config, json_mode=True
+            )
+            if isinstance(response, str) and response.startswith("Error: "):
+                raise ValueError(response)
+            if not response:
+                raise ValueError("llm returned an empty response")
+            text = _strip_code_fence(response)
+            try:
+                payload = json.loads(text)
+            except json.JSONDecodeError:
+                payload = _extract_embedded_json(text, "{")
+            candidate = coerce_spec(payload)
+            normalize_spec(candidate)
+            logger.success(
+                f"score spec generated: bars={candidate.get('bars')}, "
+                f"tracks={len(candidate.get('tracks') or [])}"
+            )
+            return candidate
+        except Exception as exc:  # noqa: BLE001 - 统一反馈给模型重试
+            last_error = exc
+            logger.error(f"failed to generate score spec: {exc}")
+            feedback = (
+                "\n\n# Previous attempt failed validation:\n"
+                f"{str(exc)[:500]}\n"
+                "Return the corrected JSON object only, no prose."
+            )
+        if i < _max_retries - 1:
+            logger.warning(f"failed to generate score spec, trying again... {i + 1}")
+
+    raise ScoreSpecError(f"大模型没有写出合法的乐谱规格：{last_error}")
+
+
 if __name__ == "__main__":
     video_subject = "生命的意义是什么"
     script = generate_script(

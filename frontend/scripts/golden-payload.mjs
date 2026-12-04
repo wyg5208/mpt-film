@@ -57,6 +57,7 @@ const sampleState = {
   bgm_volume: 0.35,
   video_music_prompt: "calm piano",
   sonilo_bgm_prompt: "cinematic underscore",
+  score_spec: '{"title": "Tiny", "bars": 1}',
   subtitle_enabled: true,
   subtitle_position: "custom",
   subtitle_display_mode: "word_by_word",

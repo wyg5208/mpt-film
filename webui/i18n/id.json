@@ -797,6 +797,18 @@
     "Music Mix Failed Warning": "Musik latar untuk video {index} berhasil dibuat, tetapi pencampuran akhir gagal; video tidak memiliki musik latar.",
     "platform_label.score_synth": "Musik luring bawaan (music-skill)",
     "platform_label.sonilo": "Sonilo",
-    "platform_label.elevenlabs": "ElevenLabs"
+    "platform_label.elevenlabs": "ElevenLabs",
+    "Built-in Offline Score Option": "Musik luring bawaan",
+    "Score Spec Brief": "Apa yang harus dilakukan musik?",
+    "Score Spec Brief Help": "Jelaskan suasana, instrumen, dan tempo, maksimal 2000 karakter. Model menulis spesifikasi JSON yang dapat diedit dan bisa Anda ubah lagi di bawah.",
+    "Score Spec Generate": "Buat spesifikasi musik dengan AI",
+    "Score Spec Generating": "Model sedang menulis spesifikasi musik…",
+    "Score Spec Generate Failed": "Gagal membuat spesifikasi musik: {error}",
+    "Score Spec Editor": "Spesifikasi musik (JSON)",
+    "Score Spec Editor Help": "JSON yang dapat diedit. Divalidasi sebelum pembuatan, dan jumlah birama ditulis ulang mengikuti durasi video sebenarnya saat render. Aplikasi tidak mendengar untuk Anda: dengarkan sebelum menerbitkan.",
+    "Score Spec Valid": "Spesifikasi valid: {bars} birama, {tracks} suara, {notes} not, sekitar {seconds} dtk.",
+    "Score Spec Invalid": "Spesifikasi musik tidak valid: {error}",
+    "Score Spec Required": "Musik luring bawaan memerlukan spesifikasi musik.",
+    "Score Synth BGM Fitted Warning": "Video {index}: musik luring bawaan ditulis ulang menjadi {bars} birama (sekitar {seconds} dtk) agar sesuai durasi video sebenarnya."
   }
 }

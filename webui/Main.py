@@ -2499,6 +2499,16 @@ def _apply_restored_params(params):
     st.session_state["elevenlabs_music_prompt_input"] = (
         params.get("video_music_prompt") or ""
     )
+    # 乐谱规格可能是 JSON 对象或 JSON 文本/文件路径，编辑器统一用文本承载。
+    restored_score_spec = params.get("score_spec")
+    if isinstance(restored_score_spec, (dict, list)):
+        restored_score_spec_text = json.dumps(
+            restored_score_spec, ensure_ascii=False, indent=2
+        )
+    else:
+        restored_score_spec_text = str(restored_score_spec or "")
+    st.session_state["score_spec_editor_input"] = restored_score_spec_text
+    st.session_state["score_spec_text_state"] = restored_score_spec_text
 
     # 字幕设置。对旧任务中的越界数值做最小限幅，避免 Slider 无法初始化。
     st.session_state["subtitle_enabled_checkbox"] = bool(
@@ -3098,6 +3108,22 @@ def _render_generation_task_snapshot(task_id, task):
                     index=warning.get("video_index", "")
                 )
             )
+        elif (
+            isinstance(warning, Mapping)
+            and warning.get("code") == "score_synth_bgm_fitted"
+        ):
+            # 配乐按视频实际时长被改写过：改了多少小节必须让用户看到，
+            # 详细事实（截断丢内容还是重复整曲）由 fit 报告原样给出。
+            st.warning(
+                tr("Score Synth BGM Fitted Warning").format(
+                    index=warning.get("video_index", ""),
+                    bars=warning.get("fitted_bars", ""),
+                    seconds=warning.get("fitted_seconds", ""),
+                )
+            )
+            facts = warning.get("facts") or []
+            if facts:
+                st.caption("\n\n".join(str(fact) for fact in facts))
         elif (
             isinstance(warning, Mapping)
             and warning.get("code") == "music_source_switched"
@@ -10209,6 +10235,100 @@ def _render_elevenlabs_api_key_input(label_key):
     ).strip()
 
 
+def _render_score_spec_settings(params, previous_bgm_type):
+    """内置离线配乐的乐谱规格：资产就绪 + 大模型生成 + 可编辑 JSON。
+
+    只做三件事：如实显示资产是否到位（缺资产时给出官网下载指引，绝不代下载）、让大模型
+    写一份**可继续编辑**的原始规格、按白名单校验并估算时长。不渲染、不代试听——数值门槛
+    全过也不等于好听。规格原文交给任务，由预检在昂贵步骤前再校验一次。
+    """
+    from app.services.score_synth import fit as score_fit
+    from app.services.score_synth import spec as score_spec_service
+    from app.services.score_synth import status as score_status
+
+    try:
+        status = score_status.probe()
+    except Exception as exc:  # noqa: BLE001 - 探测失败不能弄崩创作页
+        logger.warning(f"score synthesis status probe failed: {exc}")
+        st.error(tr("Built-in Offline Score Probe Failed"))
+        status = None
+
+    if status is not None and not status.get("ready"):
+        # 资产没下载到位时，用户必须在这里就看到“缺什么、去哪下、放到哪”。
+        summary = str(status.get("summary") or "").strip()
+        st.warning(
+            tr("Built-in Offline Score Asset Missing")
+            + (f" — {summary}" if summary else "")
+        )
+        guidance = str(status.get("guidance") or "").strip()
+        if guidance:
+            with st.expander(tr("Built-in Offline Score Download Guide")):
+                st.code(guidance, language="text")
+
+    if previous_bgm_type != "score_synth":
+        # Streamlit 会在条件控件暂时不渲染时清理其 widget state。从其它来源切回时
+        # 用本次会话里保留的文本恢复；同一来源下用户主动清空则不会被旧值反弹。
+        st.session_state["score_spec_editor_input"] = st.session_state.get(
+            "score_spec_text_state", ""
+        )
+
+    brief = st.text_area(
+        tr("Score Spec Brief"),
+        key="score_spec_brief_input",
+        max_chars=llm.MAX_SCORE_SPEC_BRIEF_LENGTH,
+        help=tr("Score Spec Brief Help"),
+    ).strip()
+    if st.button(
+        tr("Score Spec Generate"),
+        key="score_spec_generate_button",
+        use_container_width=True,
+        disabled=not brief,
+    ):
+        with st.spinner(tr("Score Spec Generating")):
+            try:
+                generated = llm.generate_score_spec(brief)
+            except Exception as exc:  # noqa: BLE001 - 如实展示失败原因，不塞替身规格
+                logger.warning(f"score spec generation failed: {exc}")
+                st.error(tr("Score Spec Generate Failed").format(error=str(exc)))
+            else:
+                # 必须在大模型写完后、文本框实例化之前写入会话态，否则 Streamlit
+                # 会拒绝修改已实例化控件的状态。
+                st.session_state["score_spec_editor_input"] = json.dumps(
+                    generated, ensure_ascii=False, indent=2
+                )
+
+    spec_text = st.text_area(
+        tr("Score Spec Editor"),
+        key="score_spec_editor_input",
+        height=260,
+        help=tr("Score Spec Editor Help"),
+    ).strip()
+    st.session_state["score_spec_text_state"] = spec_text
+    params.score_spec = spec_text or None
+
+    if not spec_text:
+        st.warning(tr("Score Spec Required"))
+    else:
+        try:
+            raw = score_spec_service.coerce_spec(spec_text)
+            normalized = score_spec_service.normalize_spec(raw)
+            music_seconds, tail_seconds = score_fit.spec_seconds(raw)
+        except (score_spec_service.ScoreSpecError, score_fit.ScoreFitError) as exc:
+            # 不合法也照样把原文交给任务：预检会在昂贵步骤前失败并指出字段路径，
+            # 比在这里静默丢弃规格、生成一条没有配乐的视频更诚实。
+            st.error(tr("Score Spec Invalid").format(error=str(exc)))
+        else:
+            st.success(
+                tr("Score Spec Valid").format(
+                    bars=normalized["bars"],
+                    tracks=len(normalized["tracks"]),
+                    notes=sum(len(track["notes"]) for track in normalized["tracks"]),
+                    seconds=round(music_seconds + tail_seconds, 1),
+                )
+            )
+    st.caption(tr("Built-in Offline Score Audition Note"))
+
+
 def _render_background_music_settings(params):
     """渲染背景音乐来源与音量设置，并返回本次待保存的上传文件。"""
     uploaded_bgm_file = None
@@ -10221,6 +10341,7 @@ def _render_background_music_settings(params):
         (tr("Custom Background Music"), "custom"),
         (tr("Sonilo Background Music"), "sonilo"),
         (tr("ElevenLabs Background Music"), "elevenlabs"),
+        (tr("Built-in Offline Score Option"), "score_synth"),
     ]
     selected_bgm_type = stable_selectbox(
         tr("Background Music Source"),
@@ -10489,6 +10610,8 @@ def _render_background_music_settings(params):
                 st.error(tr("ElevenLabs Connection Test Failed").format(error=str(exc)))
             else:
                 st.success(tr("ElevenLabs Connection Test Succeeded"))
+    elif params.bgm_type == "score_synth":
+        _render_score_spec_settings(params, previous_bgm_type)
     if params.bgm_type == "sonilo" and bgm_enabled and not sonilo_service.is_enabled():
         # 音量为 0 时任务层不会生成或混合 Sonilo 配乐，因此无需提示 Key；
         # 该判断与任务入口共用服务层规则，避免界面提示和实际执行条件分叉。

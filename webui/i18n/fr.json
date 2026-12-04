@@ -797,6 +797,18 @@
     "Music Mix Failed Warning": "La musique de fond a été générée pour la vidéo {index}, mais le mixage final a échoué ; la vidéo n'a pas de musique de fond.",
     "platform_label.score_synth": "Musique hors ligne intégrée (music-skill)",
     "platform_label.sonilo": "Sonilo",
-    "platform_label.elevenlabs": "ElevenLabs"
+    "platform_label.elevenlabs": "ElevenLabs",
+    "Built-in Offline Score Option": "Musique hors ligne intégrée",
+    "Score Spec Brief": "Que doit faire la musique ?",
+    "Score Spec Brief Help": "Décrivez l'ambiance, les instruments et le rythme, jusqu'à 2000 caractères. Le modèle écrit une spécification JSON modifiable que vous pouvez retoucher ci-dessous.",
+    "Score Spec Generate": "Générer la spécification musicale avec l'IA",
+    "Score Spec Generating": "Le modèle rédige la spécification musicale…",
+    "Score Spec Generate Failed": "Échec de la génération de la spécification musicale : {error}",
+    "Score Spec Editor": "Spécification musicale (JSON)",
+    "Score Spec Editor Help": "JSON modifiable. Elle est vérifiée avant la génération et le nombre de mesures est réécrit selon la durée réelle de la vidéo au rendu. L'application n'écoute pas à votre place : écoutez avant de publier.",
+    "Score Spec Valid": "Spécification valide : {bars} mesures, {tracks} voix, {notes} notes, environ {seconds} s.",
+    "Score Spec Invalid": "Spécification musicale invalide : {error}",
+    "Score Spec Required": "La musique hors ligne intégrée nécessite une spécification musicale.",
+    "Score Synth BGM Fitted Warning": "Vidéo {index} : la musique hors ligne intégrée a été réécrite en {bars} mesures (environ {seconds} s) pour correspondre à la durée réelle de la vidéo."
   }
 }

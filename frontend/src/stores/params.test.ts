@@ -8,16 +8,17 @@ import {
 
 describe("assembleVideoParams", () => {
   it("covers every VideoParams field name from the store", () => {
-    // schema.py VideoParams declares 44 fields; script_plan is pipeline-internal
-    // and excluded by design, so the assembler covers 43 (golden-payload pytest
+    // schema.py VideoParams declares 45 fields; script_plan is pipeline-internal
+    // and excluded by design, so the assembler covers 44 (golden-payload pytest
     // asserts exact set parity against the schema).
-    expect(VIDEO_PARAM_FIELD_NAMES.length).toBe(43);
+    expect(VIDEO_PARAM_FIELD_NAMES.length).toBe(44);
     expect(new Set(VIDEO_PARAM_FIELD_NAMES)).toEqual(
       new Set(Object.keys(initial))
     );
     expect(VIDEO_PARAM_FIELD_NAMES).toContain("video_subject");
     expect(VIDEO_PARAM_FIELD_NAMES).toContain("rounded_subtitle_background");
     expect(VIDEO_PARAM_FIELD_NAMES).toContain("plan_scene_count");
+    expect(VIDEO_PARAM_FIELD_NAMES).toContain("score_spec");
     expect(VIDEO_PARAM_FIELD_NAMES).not.toContain("script_plan");
     expect(VIDEO_PARAM_FIELD_NAMES).not.toContain("set");
     expect(VIDEO_PARAM_FIELD_NAMES).not.toContain("reset");
@@ -40,6 +41,7 @@ describe("assembleVideoParams", () => {
     expect(body).not.toHaveProperty("video_terms");
     expect(body).not.toHaveProperty("video_seed");
     expect(body).not.toHaveProperty("custom_audio_file");
+    expect(body).not.toHaveProperty("score_spec");
     expect(body).not.toHaveProperty("script_plan");
   });
 

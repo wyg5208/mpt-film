@@ -797,6 +797,18 @@
     "Music Mix Failed Warning": "Фоновая музыка для видео {index} создана, но финальное сведение не удалось; в видео нет фоновой музыки.",
     "platform_label.score_synth": "Встроенная офлайн-музыка (music-skill)",
     "platform_label.sonilo": "Sonilo",
-    "platform_label.elevenlabs": "ElevenLabs"
+    "platform_label.elevenlabs": "ElevenLabs",
+    "Built-in Offline Score Option": "Встроенная офлайн-музыка",
+    "Score Spec Brief": "Что должна делать музыка?",
+    "Score Spec Brief Help": "Опишите настроение, инструменты и ритм, до 2000 символов. Модель напишет редактируемую JSON-спецификацию, которую можно доработать ниже.",
+    "Score Spec Generate": "Создать музыкальную спецификацию с помощью ИИ",
+    "Score Spec Generating": "Модель пишет музыкальную спецификацию…",
+    "Score Spec Generate Failed": "Не удалось создать музыкальную спецификацию: {error}",
+    "Score Spec Editor": "Музыкальная спецификация (JSON)",
+    "Score Spec Editor Help": "Редактируемый JSON. Он проверяется перед созданием, а количество тактов при рендеринге переписывается под фактическую длину видео. Приложение не слушает за вас: прослушайте перед публикацией.",
+    "Score Spec Valid": "Спецификация корректна: {bars} тактов, {tracks} голосов, {notes} нот, около {seconds} с.",
+    "Score Spec Invalid": "Некорректная музыкальная спецификация: {error}",
+    "Score Spec Required": "Для встроенной офлайн-музыки нужна музыкальная спецификация.",
+    "Score Synth BGM Fitted Warning": "Видео {index}: встроенная офлайн-музыка переписана в {bars} тактов (около {seconds} с) под фактическую длину видео."
   }
 }

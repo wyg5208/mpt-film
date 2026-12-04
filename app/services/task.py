@@ -56,6 +56,7 @@ from app.services import social_auto_upload
 from app.services import publish_history
 from app.services import state as sm
 from app.services.score_synth import bgm as score_synth_bgm
+from app.services.score_synth import spec as score_synth_spec
 from app.services.score_synth import status as score_synth_status
 from app.utils import file_security, utils
 from app.utils.subtitle_writer import staged_subtitle_file
@@ -180,8 +181,14 @@ def _music_source_blocker(source_id: str, params: VideoParams) -> str:
             summary = str(status.get("summary") or "内置离线配乐资产未到位")
             guidance = str(status.get("guidance") or "").strip()
             return f"{summary}\n{guidance}" if guidance else summary
-        if not _score_spec_of(params):
+        spec_value = _score_spec_of(params)
+        if not spec_value:
             return "内置离线配乐需要一份乐谱规格，当前任务没有提供"
+        try:
+            score_synth_spec.normalize_spec(score_synth_spec.coerce_spec(spec_value))
+        except score_synth_spec.ScoreSpecError as exc:
+            # 规格不合法必须在昂贵步骤前说清楚，并指出出错字段路径（ScoreSpecError 自带）。
+            return f"内置离线配乐的乐谱规格不合法：{exc}"
         return ""
     if not service.is_enabled():
         return f"{display_name} background music requires an API key"
@@ -192,6 +199,26 @@ def _music_source_blocker(source_id: str, params: VideoParams) -> str:
         except provider["error_type"] as exc:
             return str(exc)
     return ""
+
+
+def _record_score_fit(warnings: list, video_index: int, report) -> None:
+    """把内置离线配乐的时长对齐结论写进任务警告。
+
+    配乐交给混音后不循环，所以按视频实际时长改写了小节数；截断丢内容、延长是重复
+    整曲，都不是用户写的那份规格，必须如实告诉用户。没改写时不打扰。
+    """
+    if not report.changed:
+        return
+    warnings.append({
+        "code": "score_synth_bgm_fitted",
+        "video_index": video_index,
+        "action": report.action,
+        "original_bars": report.original_bars,
+        "fitted_bars": report.fitted_bars,
+        "target_seconds": round(report.target_seconds, 2),
+        "fitted_seconds": round(report.fitted_seconds, 2),
+        "facts": list(report.facts),
+    })
 
 
 def is_task_busy(task: dict | None) -> bool:
@@ -1389,11 +1416,12 @@ def generate_final_videos(
                     (f"{source_id}-bgm-{index}{provider['suffix']}"),
                 )
                 # 离线渲染链要的是乐谱规格；在线服务只看提示词，不接受额外参数。
-                extra_kwargs = (
-                    {"spec": _score_spec_of(params)}
-                    if source_id == "score_synth"
-                    else {}
-                )
+                extra_kwargs: dict = {}
+                if source_id == "score_synth":
+                    extra_kwargs = {
+                        "spec": _score_spec_of(params),
+                        "on_fit": partial(_record_score_fit, warnings, index),
+                    }
                 try:
                     service.generate_bgm(
                         video_path=combined_video_path,

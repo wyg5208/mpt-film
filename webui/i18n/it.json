@@ -797,6 +797,18 @@
     "Music Mix Failed Warning": "La musica di sottofondo per il video {index} è stata generata, ma il mix finale non è riuscito; il video non ha musica di sottofondo.",
     "platform_label.score_synth": "Musica offline integrata (music-skill)",
     "platform_label.sonilo": "Sonilo",
-    "platform_label.elevenlabs": "ElevenLabs"
+    "platform_label.elevenlabs": "ElevenLabs",
+    "Built-in Offline Score Option": "Musica offline integrata",
+    "Score Spec Brief": "Cosa deve fare la musica?",
+    "Score Spec Brief Help": "Descrivi l'atmosfera, gli strumenti e il ritmo, fino a 2000 caratteri. Il modello scrive una specifica JSON modificabile che puoi continuare a modificare qui sotto.",
+    "Score Spec Generate": "Genera specifica musicale con l'IA",
+    "Score Spec Generating": "Il modello sta scrivendo la specifica musicale…",
+    "Score Spec Generate Failed": "Generazione della specifica musicale non riuscita: {error}",
+    "Score Spec Editor": "Specifica musicale (JSON)",
+    "Score Spec Editor Help": "JSON modificabile. Viene convalidata prima della generazione e il numero di battute viene riscritto sulla durata reale del video durante il rendering. L'app non ascolta al posto tuo: ascolta prima di pubblicare.",
+    "Score Spec Valid": "Specifica valida: {bars} battute, {tracks} voci, {notes} note, circa {seconds} s.",
+    "Score Spec Invalid": "Specifica musicale non valida: {error}",
+    "Score Spec Required": "La musica offline integrata richiede una specifica musicale.",
+    "Score Synth BGM Fitted Warning": "Video {index}: la musica offline integrata è stata riscritta in {bars} battute (circa {seconds} s) per adattarsi alla durata reale del video."
   }
 }

@@ -797,6 +797,18 @@
     "Music Mix Failed Warning": "{index} numaralı video için arka plan müziği üretildi ancak son miksaj başarısız oldu; videoda arka plan müziği yok.",
     "platform_label.score_synth": "Yerleşik çevrimdışı müzik (music-skill)",
     "platform_label.sonilo": "Sonilo",
-    "platform_label.elevenlabs": "ElevenLabs"
+    "platform_label.elevenlabs": "ElevenLabs",
+    "Built-in Offline Score Option": "Yerleşik çevrimdışı müzik",
+    "Score Spec Brief": "Müzik ne yapmalı?",
+    "Score Spec Brief Help": "Ruh halini, enstrümanları ve tempoyu en fazla 2000 karakterle açıklayın. Model, aşağıda düzenlemeye devam edebileceğiniz düzenlenebilir bir JSON belirtimi yazar.",
+    "Score Spec Generate": "Yapay zekâ ile müzik belirtimi oluştur",
+    "Score Spec Generating": "Model müzik belirtimini yazıyor…",
+    "Score Spec Generate Failed": "Müzik belirtimi oluşturulamadı: {error}",
+    "Score Spec Editor": "Müzik belirtimi (JSON)",
+    "Score Spec Editor Help": "Düzenlenebilir JSON. Oluşturmadan önce doğrulanır ve render sırasında ölçü sayısı gerçek video uzunluğuna göre yeniden yazılır. Uygulama sizin yerinize dinlemez: yayınlamadan önce dinleyin.",
+    "Score Spec Valid": "Geçerli belirtim: {bars} ölçü, {tracks} ses, {notes} nota, yaklaşık {seconds} sn.",
+    "Score Spec Invalid": "Geçersiz müzik belirtimi: {error}",
+    "Score Spec Required": "Yerleşik çevrimdışı müzik için müzik belirtimi gerekir.",
+    "Score Synth BGM Fitted Warning": "Video {index}: yerleşik çevrimdışı müzik, gerçek video uzunluğuna uyması için {bars} ölçüye (yaklaşık {seconds} sn) yeniden yazıldı."
   }
 }

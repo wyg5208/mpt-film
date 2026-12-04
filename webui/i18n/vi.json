@@ -797,6 +797,18 @@
     "Music Mix Failed Warning": "Nhạc nền cho video {index} đã được tạo nhưng bước trộn cuối cùng thất bại; video không có nhạc nền.",
     "platform_label.score_synth": "Nhạc ngoại tuyến tích hợp (music-skill)",
     "platform_label.sonilo": "Sonilo",
-    "platform_label.elevenlabs": "ElevenLabs"
+    "platform_label.elevenlabs": "ElevenLabs",
+    "Built-in Offline Score Option": "Nhạc ngoại tuyến tích hợp",
+    "Score Spec Brief": "Bản nhạc nên làm gì?",
+    "Score Spec Brief Help": "Mô tả tâm trạng, nhạc cụ và nhịp độ, tối đa 2000 ký tự. Mô hình sẽ viết một bản đặc tả JSON có thể chỉnh sửa, bạn có thể tiếp tục sửa bên dưới.",
+    "Score Spec Generate": "Tạo đặc tả nhạc bằng AI",
+    "Score Spec Generating": "Mô hình đang viết đặc tả nhạc…",
+    "Score Spec Generate Failed": "Tạo đặc tả nhạc thất bại: {error}",
+    "Score Spec Editor": "Đặc tả nhạc (JSON)",
+    "Score Spec Editor Help": "JSON có thể chỉnh sửa. Nó được kiểm tra trước khi tạo và số ô nhịp được viết lại theo độ dài video thực tế khi kết xuất. Ứng dụng không nghe thay bạn: hãy nghe trước khi xuất bản.",
+    "Score Spec Valid": "Đặc tả hợp lệ: {bars} ô nhịp, {tracks} bè, {notes} nốt, khoảng {seconds} giây.",
+    "Score Spec Invalid": "Đặc tả nhạc không hợp lệ: {error}",
+    "Score Spec Required": "Nhạc ngoại tuyến tích hợp cần một bản đặc tả nhạc.",
+    "Score Synth BGM Fitted Warning": "Video {index}: nhạc ngoại tuyến tích hợp đã được viết lại thành {bars} ô nhịp (khoảng {seconds} giây) để khớp độ dài video thực tế."
   }
 }

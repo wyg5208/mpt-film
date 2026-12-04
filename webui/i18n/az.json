@@ -797,6 +797,18 @@
     "Music Mix Failed Warning": "{index} nömrəli video üçün fon musiqisi yaradıldı, lakin yekun qarışdırma alınmadı; videoda fon musiqisi yoxdur.",
     "platform_label.score_synth": "Daxili oflayn musiqi (music-skill)",
     "platform_label.sonilo": "Sonilo",
-    "platform_label.elevenlabs": "ElevenLabs"
+    "platform_label.elevenlabs": "ElevenLabs",
+    "Built-in Offline Score Option": "Daxili oflayn musiqi",
+    "Score Spec Brief": "Musiqi nə etməlidir?",
+    "Score Spec Brief Help": "Əhvalı, alətləri və tempi 2000 simvola qədər təsvir edin. Model redaktə edilə bilən JSON spesifikasiyası yazır, onu aşağıda dəyişdirməyə davam edə bilərsiniz.",
+    "Score Spec Generate": "Süni intellektlə musiqi spesifikasiyası yarat",
+    "Score Spec Generating": "Model musiqi spesifikasiyasını yazır…",
+    "Score Spec Generate Failed": "Musiqi spesifikasiyası yaradıla bilmədi: {error}",
+    "Score Spec Editor": "Musiqi spesifikasiyası (JSON)",
+    "Score Spec Editor Help": "Redaktə edilə bilən JSON. Yaradılmazdan əvvəl yoxlanılır və render zamanı takt sayı videonun həqiqi uzunluğuna uyğun yenidən yazılır. Tətbiq sizin əvəzinizə qulaq asmır: yayımlamazdan əvvəl dinləyin.",
+    "Score Spec Valid": "Düzgün spesifikasiya: {bars} takt, {tracks} səs, {notes} nota, təxminən {seconds} san.",
+    "Score Spec Invalid": "Yanlış musiqi spesifikasiyası: {error}",
+    "Score Spec Required": "Daxili oflayn musiqi üçün musiqi spesifikasiyası tələb olunur.",
+    "Score Synth BGM Fitted Warning": "Video {index}: daxili oflayn musiqi videonun həqiqi uzunluğuna uyğun {bars} takt (təxminən {seconds} san) olaraq yenidən yazıldı."
   }
 }
