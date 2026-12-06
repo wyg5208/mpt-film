@@ -7,6 +7,20 @@
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-06
+
+### 新增
+
+- 内置离线配乐的状态对用户与大模型都可见：新增 `GET /api/v1/score-synth/status`，提供轻量探测与深度校验两级结论（就绪 / 缺资产 / 当前平台无包 / 不可用 / 深度检测未过），缺资产时给出官网下载指引；同一份运行时事实注入脚本方案 prompt，模型不得承诺当前环境渲染不出来的配乐。Streamlit 与 React 的音乐设置卡片、API 与素材页的就绪口径统一。
+- 新增第五个「音乐」能力组与三槽故障转移链：`GET /music-sources` 暴露 score_synth / sonilo / elevenlabs 及各自就绪状态（就绪判定统一走各服务自己的 `is_enabled`）；任务链按「任务自选 → `app.music_source` → `music_source_backup1/2`」去重过滤后逐个尝试，预检阶段整链不可用即提前失败并指名缺什么。
+- 可编辑乐谱规格接入创作流：`VideoParams` 新增 `score_spec`（dict、JSON 文本或文件路径）；`POST /score-synth/spec` 由大模型按简报写出规格，`POST /score-synth/spec/validate` 回答「是否合法、时长多少」并预览对齐结果，两者都不渲染且恒带 `audition_required`；CLI 新增 `--score-spec`；Streamlit 与 React 创作面板提供资产就绪提示、简报输入、生成按钮、可编辑 JSON 编辑器与校验反馈。
+
+### 变更
+
+- 内置离线配乐按视频实际时长改写规格小节数（截断或重复延长，任务链把配乐交给混音后不循环），改写结论通过 `score_synth_bgm_fitted` 告警如实告知用户；截断会清空某声部时抛 `ScoreFitError` 并指名该声部。任务未提供规格时该来源如实判定不可用并降级，绝不拿内置示例规格冒充用户的选择。
+- 任务链新增 `music_source_switched` / `music_all_sources_failed` / `music_mix_failed` 三种告警，混音失败不再算到已经成功的来源头上；Sonilo 与 ElevenLabs 的失败提示改为「故障转移链继续尝试」，与任务链的实际行为一致（原措辞声称成片没有背景音乐）。
+- 14 个 WebUI 语言包与 frontend 的 zh / en 同步补齐新增键。
+
 ## [1.14.0] - 2026-12-04
 
 ### 新增
