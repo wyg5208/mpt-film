@@ -7,6 +7,16 @@
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-09
+
+### 新增
+
+- 短剧工作流新增校验规则 9–12 与镜头 `speaker` 字段、ledger 顶层 `style` 句：近景/特写少人镜头须改用 Ref2VA 或 reverseOf、已有录音的角色台词必须 lock、多人帧台词必须点名说话人、角色外观共享词组告警；`changovideo story --batch` 全新开跑先做首镜探针（每场景只渲首镜，`--all` 一次渲完，`--force` 不受影响），每镜渲完自动留档首帧到 `assets/frame/<id>.png`。（变更归属：`opensources/changovideo` 子仓库 `packages/changovideo`，外层仅承载文档与升版）
+
+### 变更
+
+- 分镜批准指纹按场景作用域化（`sceneGateKey`）：改台词/配音/时长或其他场景变更不再作废本场景视觉批准，存量旧全局 key 批准保持兼容；shotPrompt 追加人数约束与 speaker 锁定措辞；批准 CLI 提供 did-you-mean 与待批核对清单；h3-drama SKILL 增补风格纪律（blocking still 必须原样带 style 句与 master 画风词）。（变更归属：同上）
+
 ## [1.15.0] - 2026-12-06
 
 ### 新增
