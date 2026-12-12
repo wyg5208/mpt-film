@@ -252,6 +252,28 @@ class TestCatalogEndpoints(unittest.TestCase):
         self.assertEqual(online["base_url"], "http://127.0.0.1:8188")
         self.assertFalse(offline["online"])
 
+    def test_comfy_queue_passes_the_snapshot_through(self):
+        # 队列明细端点：服务层给什么回什么，离线同样是 200 + online=false。
+        snapshot = {
+            "online": True,
+            "base_url": "http://127.0.0.1:8188",
+            "running": [{"index": 41, "prompt_id": "run-1", "source": "changofilm-local-engines",
+                         "mine": True, "workflow": "fl2v", "nodes": 5,
+                         "prompt_hint": "a brass key", "steps": 4, "frames": 124,
+                         "fps": 24, "seconds": None, "width": 576, "height": 1024,
+                         "waiting_seconds": 90}],
+            "pending": [],
+        }
+        with patch("app.services.comfy_local.queue_snapshot", return_value=snapshot):
+            data = self.client.get("/api/v1/comfy/queue").json()["data"]
+        self.assertEqual(data, snapshot)
+        self.assertEqual(data["running"][0]["workflow"], "fl2v")
+        empty = {"online": False, "base_url": "http://127.0.0.1:8188", "running": [], "pending": []}
+        with patch("app.services.comfy_local.queue_snapshot", return_value=empty):
+            got = self.client.get("/api/v1/comfy/queue")
+        self.assertEqual(got.status_code, 200)
+        self.assertEqual(got.json()["data"]["online"], False)
+
 
 if __name__ == "__main__":
     unittest.main()

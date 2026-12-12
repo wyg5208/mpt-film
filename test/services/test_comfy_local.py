@@ -8,6 +8,7 @@ import json
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -332,6 +333,148 @@ class TestQueueReporting(ComfyLocalTestCase):
     def test_quiet_queue_says_nothing(self):
         result = self.run_image(FakeComfy())
         self.assertNotIn("notes", result["receipt"])
+
+
+class FakeQueueApi:
+    """只回答 /queue 的假件：原样交出 ComfyUI 的响应体，或模拟离线。"""
+
+    def __init__(self, body=None, boom=False):
+        self.body = body if body is not None else {"queue_running": [], "queue_pending": []}
+        self.boom = boom
+        self.calls = []
+
+    def queue_raw(self):
+        self.calls.append(["queue_raw"])
+        if self.boom:
+            raise cl.ComfyLocalError("ComfyUI is not running")
+        return self.body
+
+
+FL2V_GRAPH = {
+    "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "h3-fl2v.safetensors"}},
+    "7": {"class_type": "MiniMaxH3ImageToVideo",
+          "inputs": {"prompt": "a brass key turning in the lock", "length": 124,
+                     "width": 576, "height": 1024}},
+    "10": {"class_type": "BasicScheduler", "inputs": {"steps": 4}},
+    "14": {"class_type": "CreateVideo", "inputs": {"fps": 24}},
+    "15": {"class_type": "SaveVideo", "inputs": {}},
+}
+
+# 真机抓下来的样本（绘世 ComfyUI v0.31.1 队列里的 H3 音视子图）：不走我们的
+# MiniMaxH3ImageToVideo / SaveVideo，只靠 VHS_VideoCombine 认得出是视频活。
+H3_AV_GRAPH = {
+    "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "h3.safetensors"}},
+    "19": {"class_type": "MiniMaxH3AudioWindowT8",
+           "inputs": {"scene_start_seconds": 0.0, "scene_duration_seconds": 6.583333333333333}},
+    "20": {"class_type": "MiniMaxH3AudioConditioningT8",
+           "inputs": {"width": 1024, "height": 576,
+                      "prompt": "猴王承着金棒落在云头"}},
+    "21": {"class_type": "MiniMaxH3DualClockSamplerT8", "inputs": {"steps": 8, "shift_video": 12.0}},
+    "26": {"class_type": "VHS_VideoCombine", "inputs": {"frame_rate": 24.0, "crf": 19}},
+}
+
+T2I_GRAPH = {
+    "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "dreamshaperXL.safetensors"}},
+    "2": {"class_type": "CLIPTextEncode", "inputs": {"text": "low quality, watermark"}},
+    "5": {"class_type": "CLIPTextEncode", "inputs": {"text": "a marble hall at dawn, dust in the light"}},
+    "7": {"class_type": "EmptyLatentImage", "inputs": {"width": 1024, "height": 576}},
+    "8": {"class_type": "KSampler", "inputs": {"steps": 6}},
+    "10": {"class_type": "SaveImage", "inputs": {}},
+}
+
+
+class TestQueueSnapshot(ComfyLocalTestCase):
+    def snapshot(self, body):
+        cl.set_transport(FakeQueueApi(body))
+        return cl.queue_snapshot()
+
+    def test_running_and_pending_decoded_separately(self):
+        snap = self.snapshot({
+            "queue_running": [[41, "run-1", FL2V_GRAPH,
+                               {"client_id": cl.CLIENT_ID, "create_time": time.time() - 90}, []]],
+            "queue_pending": [[42, "wait-1", T2I_GRAPH, {"client_id": "comfyui-web"}, None]],
+        })
+        self.assertTrue(snap["online"])
+        self.assertEqual([job["prompt_id"] for job in snap["running"]], ["run-1"])
+        self.assertEqual([job["prompt_id"] for job in snap["pending"]], ["wait-1"])
+
+        mine = snap["running"][0]
+        self.assertEqual(mine["index"], 41)
+        self.assertEqual(mine["workflow"], "fl2v")
+        self.assertEqual(mine["source"], cl.CLIENT_ID)
+        self.assertTrue(mine["mine"], "our own submissions carry the engine client_id")
+        self.assertEqual(mine["steps"], 4)
+        self.assertEqual(mine["frames"], 124)
+        self.assertEqual(mine["fps"], 24)
+        self.assertEqual((mine["width"], mine["height"]), (576, 1024))
+        self.assertEqual(mine["prompt_hint"], "a brass key turning in the lock")
+        self.assertIn(88, range(mine["waiting_seconds"] - 2, mine["waiting_seconds"] + 3))
+
+        theirs = snap["pending"][0]
+        self.assertEqual(theirs["workflow"], "t2i")
+        self.assertFalse(theirs["mine"])
+        self.assertEqual(theirs["steps"], 6)
+        self.assertIsNone(theirs["frames"], "a t2i graph has no frame count; none is invented")
+        self.assertIsNone(theirs["waiting_seconds"], "no create_time means no waiting time")
+        self.assertTrue(theirs["prompt_hint"].startswith("a marble hall"),
+                        "the longer text is taken as the positive prompt")
+
+    def test_live_shaped_h3_graph_is_read_from_its_own_nodes(self):
+        """真机队列形状：毫秒 create_time、步数与时长在 T8 节点上。"""
+        studio = self.snapshot({
+            "queue_running": [[24, "4c3807e0", H3_AV_GRAPH,
+                               {"create_time": (time.time() - 45) * 1000,
+                                "client_id": "changovideo-studio"}, ["19"]]],
+            "queue_pending": [],
+        })["running"][0]
+        blank = self.snapshot({
+            "queue_running": [[22, "8beefa23", H3_AV_GRAPH,
+                               {"create_time": (time.time() - 130) * 1000}, ["26"]]],
+            "queue_pending": [],
+        })["running"][0]
+
+        self.assertEqual(studio["workflow"], "video", "VHS_VideoCombine is the only hard fact here")
+        self.assertEqual(studio["steps"], 8)
+        self.assertEqual(studio["fps"], 24)
+        self.assertEqual(studio["seconds"], 6.583333333333333)
+        self.assertEqual((studio["width"], studio["height"]), (1024, 576))
+        self.assertEqual(studio["source"], "changovideo-studio")
+        self.assertFalse(studio["mine"], "another product's job is not ours")
+        self.assertEqual(studio["nodes"], 5)
+        self.assertTrue(studio["prompt_hint"].startswith("猴王"), "the hint keeps the person's words")
+        self.assertIn(44, range(studio["waiting_seconds"] - 2, studio["waiting_seconds"] + 3),
+                      "a millisecond create_time is normalized to seconds")
+        self.assertIn(blank["waiting_seconds"], (129, 130))
+        self.assertEqual(blank["source"], "",
+                         "no client_id means the submitter is unknown, not guessed")
+
+    def test_dict_shaped_entry_and_unrecognized_graph(self):
+        # 改版 ComfyUI 直接给同名字典；不认识的工作只标 other，不猜它是什么。
+        snap = self.snapshot({"queue_running": [{
+            "number": 7, "prompt_id": "odd-1",
+            "prompt": {"3": {"class_type": "AudioCraft", "inputs": {}}},
+            "extra_data": {},
+        }]})
+        job = snap["running"][0]
+        self.assertEqual(job["index"], 7)
+        self.assertEqual(job["workflow"], "other")
+        self.assertEqual(job["nodes"], 1)
+        self.assertEqual(job["prompt_hint"], "")
+
+    def test_malformed_entry_falls_back_to_position(self):
+        snap = self.snapshot({"queue_running": [["not-a-number", "junk-1"]], "queue_pending": []})
+        job = snap["running"][0]
+        self.assertEqual(job["index"], 0, "a queue number that is not an int becomes the position")
+        self.assertEqual(job["prompt_id"], "junk-1")
+        self.assertEqual(job["workflow"], "other")
+        self.assertFalse(job["mine"])
+
+    def test_offline_says_so_instead_of_raising(self):
+        cl.set_transport(FakeQueueApi(boom=True))
+        snap = cl.queue_snapshot()
+        self.assertFalse(snap["online"])
+        self.assertEqual(snap["running"], [])
+        self.assertEqual(snap["pending"], [])
 
 
 class TestRequestKeyCache(ComfyLocalTestCase):
