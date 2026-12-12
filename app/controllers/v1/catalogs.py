@@ -401,6 +401,16 @@ def comfy_probe(request: Request):
     )
 
 
+@router.get("/comfy/queue", summary="Local keyframe engine (ComfyUI) queue detail")
+def comfy_queue(request: Request):
+    """本地 ComfyUI 的队列明细（直接透读 /queue）：GPU 串行，这里按“正在跑 →
+    排队中”列出每项工作在做什么、等了多久、是不是本系统投的。只读，离线回
+    online=false + 空列表，不抛异常；不给耗时/ETA（ComfyUI 自己不报，不估算）。"""
+    from app.services import comfy_local
+
+    return utils.get_response(200, comfy_local.queue_snapshot())
+
+
 @router.get("/presets", summary="List stored parameter presets")
 def list_presets(request: Request):
     root = _preset_dir()

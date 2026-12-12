@@ -4,9 +4,10 @@
 （config 可覆盖，兼容 comfy-mini 8190 代理）；模型=成套参数包（checkpoint +
 sampler + steps + cfg，小白不碰节点）；FNV-1a 确定性 seed；/prompt 提交 +
 /history 轮询 + WS progress_state×节点权重折算 0–100%（KSampler=steps×10，
-断线静默降级轮询）；提交后 GET /queue 播报排队深度；sha1 requestKey 内容
-寻址复用（同 prompt+参数+模型包→直接返回已有产物，跨任务共享缓存目录，
-.key 旁车存指纹与回执）。免费免 Key：用户自己的 GPU，单卡串行。
+断线静默降级轮询）；提交后 GET /queue 播报排队深度，queue_snapshot() 再读一次
+给出逐任务明细；sha1 requestKey 内容寻址复用（同 prompt + 参数 + 模型包 →
+直接返回已有产物，跨任务共享缓存目录，.key 旁车存指纹与回执）。免费免 Key：
+用户自己的 GPU，单卡串行。
 
 graph 构建器逐字段移植 comfy-mini app.py 的 build_t2i_graph；IPAdapter
 角色参考 graph 为新增（ComfyUI_IPAdapter_plus）。B5 新增 MiniMax H3 FL2V
@@ -344,6 +345,16 @@ class _HttpTransport:
             "running": len((body or {}).get("queue_running") or []),
             "pending": len((body or {}).get("queue_pending") or []),
         }
+
+    def queue_raw(self) -> dict:
+        """GET /queue 的原始响应，交 queue_snapshot() 细拆。非 200 / 非 JSON 回空。"""
+        res = self._ask("GET", "/queue", _HEALTH_TIMEOUT_SECONDS)
+        if res.status_code != 200:
+            return {}
+        try:
+            return res.json() or {}
+        except ValueError:
+            return {}
 
     def free_memory(self) -> None:
         """POST /free：卸载驻留模型并清空显存缓存。 best-effort，失败不阻断主流程。"""
@@ -873,6 +884,175 @@ def is_online() -> bool:
         return bool(_api().online())
     except Exception:
         return False
+
+
+# 队列项的工作类型判定：从上往下，第一条 markers 全落在图里的就是它。前三条是
+# 本仓库自己会提交的图；认不出具体子图的，只看输出节点这种硬事实（有视频输出
+# 就是视频活），再不行就 other——别人从 ComfyUI 页面提交的千奇百怪的图，宁可
+# 标 unknown 也不瞎猜。真机样本（绘世 v0.31.1 队列里的 H3 音视子图）就是靠输出
+# 节点这一条被判为 video 的：它用 VHS_VideoCombine，不走我们的 SaveVideo。
+_QUEUE_WORKFLOWS = (
+    ("fl2v", frozenset({"MiniMaxH3ImageToVideo"})),
+    ("t2i-ipadapter", frozenset({"IPAdapter"})),
+    ("t2i", frozenset({"EmptyLatentImage", "SaveImage"})),
+)
+_QUEUE_VIDEO_OUTPUTS = frozenset(
+    {"CreateVideo", "SaveVideo", "PreviewVideo", "VHS_VideoCombine"}
+)
+_QUEUE_IMAGE_OUTPUTS = frozenset({"SaveImage", "PreviewImage"})
+
+
+def _queue_workflow(graph) -> str:
+    types = {
+        str((node or {}).get("class_type") or "")
+        for node in (graph or {}).values()
+        if isinstance(node, dict)
+    }
+    for label, markers in _QUEUE_WORKFLOWS:
+        if markers <= types:
+            return label
+    if types & _QUEUE_VIDEO_OUTPUTS:
+        return "video"
+    if types & _QUEUE_IMAGE_OUTPUTS:
+        return "image"
+    return "other"
+
+
+def _queue_prompt_hint(graph) -> str:
+    """队列项里能看到的提示词：取最长的一条 text/prompt。正向词通常比负向长，
+    但不保证——所以字段名叫 hint，界面措辞也说“大概是这句”。"""
+    best = ""
+    for node in (graph or {}).values():
+        inputs = (node or {}).get("inputs") if isinstance(node, dict) else None
+        for field in ("text", "prompt"):
+            value = (inputs or {}).get(field)
+            if isinstance(value, str) and len(value) > len(best):
+                best = value
+    return best[:160]
+
+
+def _queue_field(graph, fields, node_hint="", integer=True):
+    """从图里读第一个匹配的数值字段：node_hint 限定节点名子串。读不到回 None。"""
+    for node in (graph or {}).values():
+        if not isinstance(node, dict):
+            continue
+        if node_hint and node_hint not in str(node.get("class_type") or ""):
+            continue
+        inputs = node.get("inputs") or {}
+        for field in fields:
+            value = inputs.get(field)
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                continue
+            if integer and float(value).is_integer():
+                return int(value)
+            return float(value) if not integer else int(value)
+    return None
+
+
+def _queue_steps(graph):
+    """步数：KSampler / H3 双时钟采样器都在 Sampler 名下，FL2V 的在 Scheduler。"""
+    return _queue_field(graph, ("steps",), "Sampler") or _queue_field(
+        graph, ("steps",), "Scheduler"
+    )
+
+
+def _queue_size(graph):
+    """画面尺寸：取第一个同时写了 width/height 的节点（一张图里尺寸只写一处，
+    要么在潜空间节点上，要么在条件节点上）。"""
+    for node in (graph or {}).values():
+        inputs = (node or {}).get("inputs") if isinstance(node, dict) else None
+        width = (inputs or {}).get("width")
+        height = (inputs or {}).get("height")
+        if all(
+            isinstance(value, int) and not isinstance(value, bool)
+            for value in (width, height)
+        ):
+            return width, height
+    return None, None
+
+
+def _queue_job(raw_entry, fallback_index: int) -> dict:
+    """把一项队列记录拆成面板用得上的字段。
+
+    ComfyUI 的队列项是定长数组 [序号, prompt_id, graph, extra_data, outputs]；
+    个别改版直接给同名字典。两种都接，缺的字段留 None / 空，不编。
+    """
+    if isinstance(raw_entry, dict):
+        number = raw_entry.get("number", raw_entry.get("index"))
+        prompt_id = raw_entry.get("prompt_id")
+        graph = raw_entry.get("prompt") or raw_entry.get("workflow")
+        extra = raw_entry.get("extra_data")
+    elif isinstance(raw_entry, (list, tuple)) and len(raw_entry) >= 2:
+        number = raw_entry[0]
+        prompt_id = raw_entry[1]
+        graph = raw_entry[2] if len(raw_entry) > 2 else None
+        extra = raw_entry[3] if len(raw_entry) > 3 else None
+    else:
+        number, prompt_id, graph, extra = None, None, None, None
+
+    graph = graph if isinstance(graph, dict) else {}
+    extra = extra if isinstance(extra, dict) else {}
+    # 上游 ComfyUI 的 create_time 是秒，绘世改版回毫秒——按量级归一。
+    create_time = extra.get("create_time")
+    waiting = None
+    if isinstance(create_time, (int, float)) and create_time > 0:
+        started = create_time / 1000 if create_time > 1e11 else create_time
+        waiting = max(0, int(time.time() - started))
+    client_id = str(extra.get("client_id") or "")
+    width, height = _queue_size(graph)
+    return {
+        "index": number if isinstance(number, int) else fallback_index,
+        "prompt_id": str(prompt_id or ""),
+        # 提交方：本引擎带 CLIENT_ID，ChangoVideo Studio 带它自己的，网页手投的
+        # 常常没有 client_id——那个情形下 source 为空，不猜是谁投的。
+        "source": client_id,
+        "mine": client_id == CLIENT_ID,
+        "workflow": _queue_workflow(graph),
+        "nodes": len(graph),
+        "prompt_hint": _queue_prompt_hint(graph),
+        "steps": _queue_steps(graph),
+        "frames": _queue_field(graph, ("length", "video_length", "num_frames")),
+        "fps": _queue_field(graph, ("frame_rate", "fps"), integer=False),
+        "seconds": _queue_field(
+            graph, ("scene_duration_seconds", "duration_seconds", "duration"),
+            integer=False,
+        ),
+        "width": width,
+        "height": height,
+        "waiting_seconds": waiting,
+    }
+
+
+def queue_snapshot() -> dict:
+    """本地 ComfyUI 的队列明细：GPU 串行，这里按“正在跑 → 排队中”列出每一项
+    是什么工作、等了多久、是不是我们自己投的。
+
+    只读，且一次请求都不落空：/queue 读不到（没启动、回了非 JSON、假件没实现）
+    就是 online=False 且列表为空，不抛异常——面板要能区分“没任务”和“问不到”，
+    所以把 online 一起回给调用方。耗时/ETA 不给：ComfyUI 自己不报，凭队列深度
+    估算是编数字。
+    """
+    try:
+        body = _api().queue_raw()
+    except Exception:
+        return {"online": False, "base_url": _base_url(), "running": [], "pending": []}
+    if not isinstance(body, dict):
+        body = {}
+
+    running = body.get("queue_running")
+    pending = body.get("queue_pending")
+    running = list(running) if isinstance(running, (list, tuple)) else []
+    pending = list(pending) if isinstance(pending, (list, tuple)) else []
+    jobs = [_queue_job(entry, i) for i, entry in enumerate(running)]
+    jobs += [
+        _queue_job(entry, len(running) + i) for i, entry in enumerate(pending)
+    ]
+    return {
+        "online": True,
+        "base_url": _base_url(),
+        "running": jobs[: len(running)],
+        "pending": jobs[len(running):],
+    }
 
 
 def generate_image(
