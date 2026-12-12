@@ -7,6 +7,12 @@
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-12
+
+### 新增
+
+- ComfyUI 本地制作队列可视化：服务层 `app/services/comfy_local.py` 新增只读入口 `queue_snapshot()`（never throws，返回 online/base_url/running[]/pending[]）与 `queue_raw()`（透读 ComfyUI 原始 `/queue`），按图内节点解码每项工作的 workflow 分类（fl2v/t2i-ipadapter/t2i/video/image/other）、create_time（绘世 v0.31.1 repack 回毫秒，按量级归一为秒）、client_id→source/mine、steps/frames/fps/duration/width/height；控制层新增只读端点 `GET /api/v1/comfy/queue`（`app/controllers/v1/catalogs.py`）。不给耗时/ETA（ComfyUI 自己不报，不估算），无 client_id 时 source 留空，认不出的图归 other。
+
 ## [1.16.0] - 2026-12-09
 
 ### 新增
