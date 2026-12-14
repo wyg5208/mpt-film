@@ -81,6 +81,9 @@ temp-clip-*.mp4
 .tmp-ui-impl/
 .ui-demo-verify/
 
+# 一次性过程文件归档（2026-12-15 清理迁入），不纳入版本控制
+.archive/
+
 # 迭代验证截图归档后的会话工件（fork changeset 备份、验证截图、测试日志），不纳入版本控制
 .tmp-ehist/
 .evidence/
