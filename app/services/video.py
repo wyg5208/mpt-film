@@ -1239,10 +1239,14 @@ def combine_videos(
             # share the same output path.
             # Distinct combinations can share a task/output directory. Reserve
             # an owned path so their encoders and cleanup never share a clip.
-            with tempfile.NamedTemporaryFile(
-                dir=output_dir or ".", prefix="temp-clip-", suffix=".mp4", delete=False
-            ) as temporary_clip:
-                clip_file = temporary_clip.name
+            # The reservation is released before encoding starts: a process killed
+            # before the encoder opens the path must not leave a 0-byte
+            # temp-clip-*.mp4 behind, and the encoder recreates the file itself.
+            descriptor, clip_file = tempfile.mkstemp(
+                dir=output_dir or ".", prefix="temp-clip-", suffix=".mp4"
+            )
+            os.close(descriptor)
+            os.unlink(clip_file)
             _write_videofile_with_codec_fallback(
                 clip,
                 clip_file,
