@@ -1251,6 +1251,54 @@ class TestVideoService(unittest.TestCase):
 
             self.assertFalse(list(Path(temp_dir).glob("temp-clip-*.mp4")))
 
+    def test_combine_videos_hands_the_encoder_an_unclaimed_clip_path(self):
+        """The reserved clip path must not exist before the encoder writes it."""
+
+        class FakeAudioClip:
+            duration = 1.0
+
+            def close(self):
+                pass
+
+        class FakeVideoClip:
+            duration = 2.0
+            size = (1080, 1920)
+            w = 1080
+            h = 1920
+
+            def subclipped(self, _start, _end):
+                return self
+
+            def close(self):
+                pass
+
+        pre_existing = []
+
+        def write_clip(_clip, output_file, **_kwargs):
+            pre_existing.append(os.path.exists(output_file))
+            Path(output_file).write_bytes(b"encoded clip")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with (
+                patch.object(vd, "AudioFileClip", return_value=FakeAudioClip()),
+                patch.object(
+                    vd, "_open_video_clip_quietly", return_value=FakeVideoClip()
+                ),
+                patch.object(
+                    vd, "_write_videofile_with_codec_fallback", side_effect=write_clip
+                ),
+                patch.object(vd, "concat_video_clips_with_ffmpeg"),
+            ):
+                vd.combine_videos(
+                    combined_video_path=os.path.join(temp_dir, "combined.mp4"),
+                    video_paths=["clip.mp4"],
+                    audio_file="audio.mp3",
+                    video_concat_mode=vd.VideoConcatMode.sequential,
+                )
+
+        self.assertTrue(pre_existing)
+        self.assertFalse(any(pre_existing))
+
     def test_combine_videos_cleans_failed_encoded_clip_and_reader(self):
         """A bad source must not strand a partial MP4 or an FFmpeg reader."""
 
